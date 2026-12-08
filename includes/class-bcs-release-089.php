@@ -244,21 +244,7 @@ final class BCS_Release_089 {
     }
 
     private static function mailbox_config(): array {
-        $s = get_option('bcs_settings', []);
-        $host = trim((string)($s['imap_host'] ?? ''));
-        $port = absint($s['imap_port'] ?? 993);
-        $enc = (string)($s['imap_encryption'] ?? 'ssl');
-        $folder = trim((string)($s['imap_folder'] ?? 'INBOX')) ?: 'INBOX';
-        $user = trim((string)($s['imap_username'] ?? ''));
-        $pass = (string)($s['imap_password'] ?? '');
-        $flags = '/imap'.($enc === 'ssl' ? '/ssl' : ($enc === 'tls' ? '/tls' : '')).(!empty($s['imap_novalidate']) ? '/novalidate-cert' : '');
-        return [
-            'settings' => $s,
-            'valid' => !empty($s['imap_enabled']) && $host !== '' && $user !== '' && $pass !== '',
-            'mailbox' => '{'.$host.':'.$port.$flags.'}'.$folder,
-            'user' => $user,
-            'pass' => $pass,
-        ];
+        return BCS_Mailbox::imap_connection_config();
     }
 
     private static function match_registration(string $email, string $subject = '', string $body = ''): int {
@@ -296,7 +282,7 @@ final class BCS_Release_089 {
     public static function sync(): array {
         $result = ['new'=>0, 'errors'=>0, 'message'=>''];
         $cfg = self::mailbox_config();
-        if (empty($cfg['settings']['imap_enabled'])) return ['new'=>0, 'errors'=>1, 'message'=>'Synchronizacja IMAP jest wyłączona.'];
+        if (empty($cfg['settings']['enabled'])) return ['new'=>0, 'errors'=>1, 'message'=>'Synchronizacja IMAP jest wyłączona.'];
         if (!function_exists('imap_open')) {
             update_option('bcs_last_imap_result', ['success'=>false, 'message'=>'Rozszerzenie PHP IMAP nie jest dostępne.', 'time'=>BCS_Utils::now()]);
             return ['new'=>0, 'errors'=>1, 'message'=>'Brak rozszerzenia PHP IMAP.'];
@@ -346,7 +332,7 @@ final class BCS_Release_089 {
                 'references_header'=>$references,
                 'sender_email'=>$sender,
                 'sender_name'=>$senderName,
-                'recipient_email'=>sanitize_email((string)($cfg['settings']['imap_username'] ?? '')),
+                'recipient_email'=>sanitize_email((string)($cfg['settings']['username'] ?? '')),
                 'subject'=>$subject,
                 'body_text'=>$body['text'],
                 'body_html'=>$body['html'],
@@ -428,7 +414,7 @@ final class BCS_Release_089 {
 
         self::repair_saved_unread_locally();
         $cfg = self::mailbox_config();
-        $remoteOk = empty($cfg['settings']['imap_enabled']) ? true : self::repair_unread_from_imap();
+        $remoteOk = empty($cfg['settings']['enabled']) ? true : self::repair_unread_from_imap();
         if ($remoteOk) update_option(self::REPAIR_OPTION, self::REPAIR_VERSION, false);
     }
 
