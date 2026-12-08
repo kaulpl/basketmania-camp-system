@@ -16,6 +16,7 @@ final class BCS_Release_11220 {
         add_action('admin_post_'.self::SAVE_QUALIFICATION_DATA, [self::class, 'save_qualification_data']);
         add_action('admin_post_nopriv_'.self::SAVE_QUALIFICATION_DATA, [self::class, 'save_qualification_data']);
         add_action('wp_footer', [self::class, 'parent_followup'], 50);
+        add_action('wp_footer', [self::class, 'current_step_layout'], 54);
         add_action('wp_footer', [self::class, 'completed_documents'], 55);
         add_action('wp_footer', [self::class, 'portal_copy'], 60);
         add_action('admin_footer', [self::class, 'accepted_withdraw_button'], 2000);
@@ -96,13 +97,21 @@ final class BCS_Release_11220 {
         $token=sanitize_text_field(wp_unslash($_GET['token']??''));
         if($token==='')return;
         global $wpdb;
-        $r=$wpdb->get_row($wpdb->prepare('SELECT id,agreement_status FROM '.BCS_DB::table('registrations').' WHERE public_token=%s',$token));
+        $r=$wpdb->get_row($wpdb->prepare('SELECT r.id,r.agreement_status,(SELECT i.id FROM '.BCS_DB::table('invoices').' i WHERE i.registration_id=r.id ORDER BY i.id DESC LIMIT 1) invoice_id FROM '.BCS_DB::table('registrations').' r WHERE r.public_token=%s',$token));
         if(!$r||$r->agreement_status!=='accepted')return;
         $card=BCS_Qualification::card((int)$r->id);
-        if(!$card||BCS_Qualification::stage($card)!=='card_signed')return;
+        if(!$card||BCS_Qualification::stage($card)!=='card_signed'||empty($r->invoice_id))return;
         $agreement=BCS_Document_Engine::download_url((int)$r->id,'agreement_signed');
         $qualification=BCS_Document_Engine::download_url((int)$r->id,'qualification');
-        ob_start();?><section class="bcs-card bcs-completed-documents-11223"><span class="bcs-section-kicker">Proces zakończony</span><h2>Podpisane dokumenty</h2><p>Rejestracja i wszystkie wymagane podpisy zostały zakończone.</p><div class="bcs-parent-actions"><a class="bcs-button bcs-secondary" href="<?php echo esc_url($agreement);?>">Pobierz podpisaną umowę</a><a class="bcs-button bcs-secondary" href="<?php echo esc_url($qualification);?>">Pobierz podpisaną kartę kwalifikacyjną</a></div></section><script>(function(){const section=document.querySelector('.bcs-completed-documents-11223'),main=document.querySelector('.bcs-parent-grid main');if(section&&main)main.append(section)})();</script><?php echo ob_get_clean();
+        $invoice=BCS_Document_Engine::download_url((int)$r->id,'invoice');
+        ob_start();?><section class="bcs-card bcs-completed-documents-11224"><span class="bcs-section-kicker">Proces zakończony</span><h2>Rejestracja zakończona pomyślnie</h2><p>Cały proces rejestracji na obóz przebiegł pomyślnie! Dziękujemy, że jesteś z nami i nie możemy się doczekać spotkania na tegorocznym Campie. Przed obozem otrzymacie Państwo komplet informacji organizacyjnych, który pomoże odpowiednio przygotować się na nasz obóz.</p><h3>Do pobrania</h3><div class="bcs-parent-actions"><a class="bcs-button bcs-secondary" href="<?php echo esc_url($agreement);?>">Podpisana umowa PDF</a><a class="bcs-button bcs-secondary" href="<?php echo esc_url($qualification);?>">Karta kwalifikacyjna PDF</a><a class="bcs-button bcs-secondary" href="<?php echo esc_url($invoice);?>">Faktura PDF</a></div></section><script>(function(){const section=document.querySelector('.bcs-completed-documents-11224'),main=document.querySelector('.bcs-parent-grid main');if(section&&main)main.append(section)})();</script><?php echo ob_get_clean();
+    }
+
+    public static function current_step_layout(): void {
+        $token=sanitize_text_field(wp_unslash($_GET['token']??''));if($token==='')return;
+        global $wpdb;$r=$wpdb->get_row($wpdb->prepare('SELECT agreement_status,paid_amount,total_amount FROM '.BCS_DB::table('registrations').' WHERE public_token=%s',$token));if(!$r)return;
+        $hideAgreement=$r->agreement_status==='accepted';$hidePayment=$hideAgreement&&(float)$r->total_amount>0&&(float)$r->paid_amount>=(float)$r->total_amount;
+        ?><script>(function(){const hidden=<?php echo wp_json_encode(array_values(array_filter([$hideAgreement?'Umowa':'',$hidePayment?'Płatność':''])));?>;document.querySelectorAll('.bcs-parent-grid main>section').forEach(section=>{const heading=section.querySelector('h2');if(heading&&hidden.includes(heading.textContent.trim()))section.remove()})})();</script><?php
     }
 
     public static function portal_copy(): void {
