@@ -140,6 +140,7 @@ final class BCS_Qualification {
         try { self::locked($id,function()use($id){
             $r=self::registration($id);
             if (!$r || $r->status==='cancelled' || !self::fully_paid($r) || empty($r->form_verified_at)) return;
+            if (class_exists('BCS_Release_11220') && !BCS_Release_11220::billing_ready($id)) return;
             $card=self::card($id);
             if (!$card) {
                 $parents=self::parent_data((array)$r);
@@ -158,9 +159,7 @@ final class BCS_Qualification {
                 self::save($id,$card);
                 BCS_Utils::log('qualification_created',['hash'=>$card['hash'],'parents'=>count($signers)-1],$id);
             }
-            foreach ($card['signers'] as $role=>$signer) {
-                if ($role!=='organizer' && empty($signer['signed_at']) && empty($signer['mail_sent_at'])) self::invite($id,$card,$role);
-            }
+            if (empty($card['signers']['parent']['signed_at']) && empty($card['signers']['parent']['mail_sent_at'])) self::invite($id,$card,'parent');
             self::sync_status($id,$card);
         }); } catch (Throwable $e) { BCS_Utils::log('qualification_error',['message'=>$e->getMessage()],$id); }
     }
@@ -302,7 +301,9 @@ final class BCS_Qualification {
         $s['challenge']['attempts']++;self::save($id,$card);
         if (!preg_match('/^\d{6}$/D',$code) || !wp_check_password($code,$c['hash'])) throw new RuntimeException('Kod SMS jest nieprawidłowy.');
         $s['signed_at']=BCS_Utils::now();$s['sms_message_id']=$c['message_id'];$s['sms_sent_at']=$c['sent_at'];$s['ip']=BCS_Utils::client_ip();$s['user_agent']=sanitize_text_field(wp_unslash($_SERVER['HTTP_USER_AGENT']??''));$s['declaration']=self::DECLARATION;$s['document_hash']=$card['hash'];$s['admin_user_id']=$role==='organizer'?get_current_user_id():0;
-        unset($s['challenge']);self::save($id,$card);self::sync_status($id,$card);
+        unset($s['challenge']);self::save($id,$card);
+        if ($role==='parent' && empty($card['sole_guardian']) && !empty($card['signers']['second_parent']) && empty($card['signers']['second_parent']['signed_at']) && empty($card['signers']['second_parent']['mail_sent_at'])) self::invite($id,$card,'second_parent');
+        self::sync_status($id,$card);
         BCS_Utils::log('qualification_signed',['role'=>$role,'hash'=>$card['hash'],'sms_message_id'=>$s['sms_message_id'],'stage'=>self::stage($card)],$id);
         return 'Podpis został zapisany. '.(self::stage($card)==='card_signed'?'Karta jest podpisana przez wszystkie wymagane osoby.':'Pozostali podpisujący mają własne linki i kody SMS.');
     }

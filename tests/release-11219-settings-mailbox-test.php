@@ -6,7 +6,7 @@ $release=file_get_contents(__DIR__.'/../includes/class-bcs-release-100.php');
 $mailbox=file_get_contents(__DIR__.'/../includes/class-bcs-mailbox.php');
 $parser=file_get_contents(__DIR__.'/../includes/class-bcs-release-089.php');
 
-$check(str_contains($plugin,'Version: 1.12.19')&&str_contains($plugin,"BCS_VERSION', '1.12.19'"),'Wersja 1.12.19 powinna być spójna.');
+$check(preg_match('/Version: ([0-9.]+)/',$plugin,$header)===1&&preg_match("/BCS_VERSION', '([0-9.]+)'/",$plugin,$constant)===1&&$header[1]===$constant[1]&&version_compare($header[1],'1.12.19','>='),'Wersja 1.12.19 lub nowsza powinna być spójna.');
 $check(str_contains($release,"remove_action(\$hook, [BCS_Admin::class, 'settings'])"),'Zastępczy ekran Ustawień musi odpiąć pierwotny renderer WordPressa.');
 $check(str_contains($mailbox,'public static function imap_settings(): array'),'Moduł Poczta musi mieć jedno źródło ustawień IMAP.');
 $check(str_contains($mailbox,'public static function imap_connection_config(): array'),'Połączenie IMAP musi powstawać ze znormalizowanych ustawień.');
