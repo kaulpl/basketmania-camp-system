@@ -7,7 +7,7 @@ $communications=file_get_contents($root.'/includes/class-bcs-communications.php'
 $css=file_get_contents($root.'/assets/css/front.css');
 $check(str_contains($plugin,'Version: 1.12.24')&&str_contains($plugin,"BCS_VERSION', '1.12.24'"),'Wersja 1.12.24 musi być spójna.');
 $check(str_contains($release,"'current_step_layout'" )&&str_contains($release,"\$hideAgreement?'Umowa'")&&str_contains($release,"\$hidePayment?'Płatność'"),'Zakończone etapy umowy i płatności muszą znikać z głównej części panelu.');
-$check(str_contains($release,"download_url((int)$r->id,'invoice')")&&str_contains($release,'Podpisana umowa PDF')&&str_contains($release,'Karta kwalifikacyjna PDF')&&str_contains($release,'Faktura PDF'),'Box Do pobrania musi zawierać trzy dokumenty PDF.');
+$check(str_contains($release,"download_url((int)\$r->id,'invoice')")&&str_contains($release,'Podpisana umowa PDF')&&str_contains($release,'Karta kwalifikacyjna PDF')&&str_contains($release,'Faktura PDF'),'Box Do pobrania musi zawierać trzy dokumenty PDF.');
 $check(str_contains($release,'Cały proces rejestracji na obóz przebiegł pomyślnie!')&&str_contains($release,'Do pobrania'),'Panel musi wyświetlać komunikat końcowy i box pobierania.');
 $check(str_contains($communications,"'registration_completed' =>")&&str_contains($communications,'Proces rejestracji na {{CAMP_NAME}} zakończony pomyślnie'),'Wiadomość końcowa musi być edytowalnym szablonem.');
 $check(str_contains($qualification,'add_option($notificationKey')&&str_contains($qualification,"send_to_registration(\$id,'registration_completed','email')")&&str_contains($qualification,'delete_option($notificationKey)'),'E-mail końcowy musi być wysyłany jednokrotnie, z ponowieniem po błędzie.');
