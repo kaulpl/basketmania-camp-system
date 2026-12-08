@@ -77,7 +77,13 @@ foreach (['parent','second_parent','organizer'] as $missingRole) {
 }
 $pending=$card;unset($pending['signers']['second_parent']);invoke('save',1,$pending);
 check(!BCS_Workflow::invoice_available(1),'Missing second parent never implies sole custody');
-$pending['sole_guardian']=1;invoke('save',1,$pending);
+$pending=$card;
+$pending['sole_guardian']=1;
+unset($pending['signers']['second_parent']);
+// Budujemy wariant samodzielnego opiekuna z niezmienionego, kompletnie
+// podpisanego dokumentu. Dzięki temu test nie dziedziczy stanu po poprzednim
+// negatywnym scenariuszu, niezależnie od semantyki referencji danej wersji PHP.
+invoke('save',1,$pending);
 check(BCS_Workflow::invoice_available(1),'Declared sole guardian plus organizer unlocks invoice');
 unset($pending['signers']['organizer']['signed_at']);invoke('save',1,$pending);
 check(!BCS_Workflow::invoice_available(1),'Sole guardian still requires organizer');
