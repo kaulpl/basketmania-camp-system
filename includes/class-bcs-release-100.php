@@ -41,6 +41,14 @@ final class BCS_Release_100 {
 
         remove_submenu_page('bcs-dashboard', 'bcs-settings');
         add_submenu_page('bcs-dashboard', 'Ustawienia', 'Ustawienia', 'manage_options', 'bcs-settings', [__CLASS__, 'settings_page']);
+
+        // remove_submenu_page() usuwa tylko wpis z menu. WordPress pozostawia
+        // renderer pierwotnej strony podpięty do hooka ekranu, przez co oba
+        // callbacki drukowały cały panel Ustawień jeden pod drugim.
+        if (function_exists('get_plugin_page_hookname')) {
+            $hook = get_plugin_page_hookname('bcs-settings', 'bcs-dashboard');
+            if ($hook !== '') remove_action($hook, [BCS_Admin::class, 'settings']);
+        }
     }
 
     public static function assets(string $hook): void {

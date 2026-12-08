@@ -42,6 +42,8 @@ jobs:
 
       - name: Release 1.12.18 registration documents sections test
         run: php tests/release-11218-registration-documents-sections-test.php
+      - name: Release 1.12.19 settings and mailbox integration test
+        run: php tests/release-11219-settings-mailbox-test.php
       - name: Deposit and final payment regression tests
         run: php tests/deposit-payments-test.php
       - name: Deposit JavaScript syntax

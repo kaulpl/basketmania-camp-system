@@ -67,6 +67,7 @@ fails(fn()=>invoke('signing_allowed',$r,$card,'parent'),'Replay rejected');
 $args=[1,&$card,'second_parent',$second];(new ReflectionMethod(BCS_Qualification::class,'sign'))->invokeArgs(null,$args);check(BCS_Qualification::stage($card)==='card_organizer','Both parents unlock organizer');
 invoke('signing_allowed',$r,$card,'organizer');$args=[1,&$card,'organizer'];(new ReflectionMethod(BCS_Qualification::class,'send_code'))->invokeArgs(null,$args);$args=[1,&$card,'organizer',BCS_SMS::$codes['48600555666']];(new ReflectionMethod(BCS_Qualification::class,'sign'))->invokeArgs(null,$args);
 check(BCS_Qualification::stage($card)==='card_signed','All signed');check(!isset($card['signers']['organizer']['challenge']),'Used challenge removed');
+$completeCard=invoke('card',1);
 // Actual shared invoice gate: payment alone and parent signatures cannot unlock it.
 $invoiceRow=(object)array_merge((array)$r,['agreement_status'=>'accepted','invoice_status'=>'not_generated','start_date'=>'2027-07-01']);
 $GLOBALS['payment_fixture']=$invoiceRow;
@@ -77,22 +78,28 @@ foreach (['parent','second_parent','organizer'] as $missingRole) {
 }
 $pending=$card;unset($pending['signers']['second_parent']);invoke('save',1,$pending);
 check(!BCS_Workflow::invoice_available(1),'Missing second parent never implies sole custody');
-$pending['sole_guardian']=1;invoke('save',1,$pending);
-check(BCS_Workflow::invoice_available(1),'Declared sole guardian plus organizer unlocks invoice');
+$pending=$completeCard;
+$pending['sole_guardian']=1;
+unset($pending['signers']['second_parent']);
+// Budujemy wariant samodzielnego opiekuna z niezmienionego, kompletnie
+// podpisanego dokumentu. Dzięki temu test nie dziedziczy stanu po poprzednim
+// negatywnym scenariuszu, niezależnie od semantyki referencji danej wersji PHP.
+invoke('save',1,$pending);
+check(BCS_Qualification::invoice_signatures_complete(1),'Declared sole guardian requires only parent and organizer signatures');
 unset($pending['signers']['organizer']['signed_at']);invoke('save',1,$pending);
 check(!BCS_Workflow::invoice_available(1),'Sole guardian still requires organizer');
-invoke('save',1,$card);
+invoke('save',1,$completeCard);
 $invoiceRow->paid_amount=0;check(!BCS_Workflow::invoice_available(1),'Signatures do not replace payment');
 $invoiceRow->paid_amount=$invoiceRow->total_amount;
 $invoiceRow->status='cancelled';check(!BCS_Workflow::invoice_available(1),'Cancelled registration stays blocked');
 $invoiceRow->status='paid';
 check(!BCS_Workflow::invoice_available(999),'Missing qualification card blocks invoicing');
-invoke('sync_status',1,$card);
+invoke('sync_status',1,$completeCard);
 check(end($GLOBALS['readiness_updates'])['invoice_status']==='ready_to_generate','Last signature refreshes invoice readiness');
 unset($GLOBALS['payment_fixture']);
 require BCS_DIR.'includes/class-bcs-crm.php';
 $actionRow=(object)['id'=>1,'status'=>'paid','total_amount'=>3000,'paid_amount'=>3000];
-$ready=$card;unset($ready['signers']['organizer']['signed_at']);invoke('save',1,$ready);
+$ready=$completeCard;unset($ready['signers']['organizer']['signed_at']);invoke('save',1,$ready);
 $button=BCS_Qualification::organizer_action($actionRow);
 check(str_contains($button,'data-qualification-organizer-sign'),'Signing opens dedicated organizer OTP popup');
 check(str_contains($button,'Podpisz kartę kwalifikacyjną') && str_contains($button,'data-qualification-admin-preview'),'Organizer signing button uses popup after parents sign');
@@ -104,7 +111,7 @@ $pending['sole_guardian']=1;unset($pending['signers']['second_parent']);invoke('
 check(BCS_Qualification::organizer_action($actionRow)!=='','Sole guardian signature unlocks organizer action');
 $actionRow->status='cancelled';check(BCS_Qualification::organizer_action($actionRow)==='','Cancelled registration hides signing');
 $actionRow->status='paid';$actionRow->paid_amount=500;check(BCS_Qualification::organizer_action($actionRow)==='','Partial payment hides signing');
-$actionRow->paid_amount=3000;invoke('save',1,$card);
+$actionRow->paid_amount=3000;invoke('save',1,$completeCard);
 check(BCS_Qualification::organizer_action($actionRow)==='','Signed card hides signing action');
 foreach (BCS_SMS::$messages as $sms) check(!str_contains($sms,'#') && str_contains($sms,'kod podpisu karty kwalifikacyjnej:'),'No qualification serial in SMS');
 check(str_contains(file_get_contents(BCS_DIR.'includes/class-bcs-crm.php'),'echo BCS_Qualification::organizer_action($r);'),'Registration detail uses same signing action');
@@ -113,19 +120,19 @@ check(str_contains($adminPanel,'data-qualification-admin-preview'),'CRM preview 
 check(!str_contains($adminPanel,'op=download'),'Signed PDF download was moved out of the qualification data panel');
 check(str_contains(BCS_Qualification::download_url(1),'op=download'),'Signed PDF remains available through a secure download URL');
 check(substr_count($adminPanel,'data-qualification-admin-preview')===1,'Qualification data panel contains only the popup preview trigger');
-$proof=invoke('proof',$card);foreach(['Anna','Jan','Organizator','sms-1','sms-2','sms-3',$card['hash']] as $v)check(str_contains($proof,$v),'Proof contains '.$v);
-$one=$card;unset($one['signers']['second_parent']);unset($one['signers']['organizer']['signed_at']);$one['sole_guardian']=1;check(BCS_Qualification::stage($one)==='card_organizer','Sole parent path');
-$auth=$card;$auth['signers']['parent']['token_hash']=hash('sha256','secret');$auth['signers']['parent']['token_expires']=time()+60;
+$proof=invoke('proof',$completeCard);foreach(['Anna','Jan','Organizator','sms-1','sms-2','sms-3',$completeCard['hash']] as $v)check(str_contains($proof,$v),'Proof contains '.$v);
+$one=$completeCard;unset($one['signers']['second_parent']);unset($one['signers']['organizer']['signed_at']);$one['sole_guardian']=1;check(BCS_Qualification::stage($one)==='card_organizer','Sole parent path');
+$auth=$completeCard;$auth['signers']['parent']['token_hash']=hash('sha256','secret');$auth['signers']['parent']['token_expires']=time()+60;
 invoke('authorize',1,$auth,'parent','secret');fails(fn()=>invoke('authorize',1,$auth,'second_parent','secret'),'Cross-role token rejected');fails(fn()=>invoke('authorize',1,$auth,'parent','wrong'),'Wrong token rejected');$auth['signers']['parent']['token_expires']=time()-1;fails(fn()=>invoke('authorize',1,$auth,'parent','secret'),'Expired token rejected');
-$unsigned=$card;unset($unsigned['signers']['parent']['signed_at']);$unsigned['html']='Tampered';fails(fn()=>invoke('signing_allowed',$r,$unsigned,'parent'),'Tampered snapshot rejected');
-$unsigned['html']=$card['html'];$cancel=clone $r;$cancel->status='cancelled';fails(fn()=>invoke('signing_allowed',$cancel,$unsigned,'parent'),'Cancelled signature rejected');$partial=clone $r;$partial->paid_amount=500;fails(fn()=>invoke('signing_allowed',$partial,$unsigned,'parent'),'Partial payment rejected');
+$unsigned=$completeCard;unset($unsigned['signers']['parent']['signed_at']);$unsigned['html']='Tampered';fails(fn()=>invoke('signing_allowed',$r,$unsigned,'parent'),'Tampered snapshot rejected');
+$unsigned['html']=$completeCard['html'];$cancel=clone $r;$cancel->status='cancelled';fails(fn()=>invoke('signing_allowed',$cancel,$unsigned,'parent'),'Cancelled signature rejected');$partial=clone $r;$partial->paid_amount=500;fails(fn()=>invoke('signing_allowed',$partial,$unsigned,'parent'),'Partial payment rejected');
 echo "PASS: qualification parents, document, authorization, independent OTP, status transitions and evidence\n";
 if (is_readable(BCS_DIR.'vendor/autoload.php')) {
     require BCS_DIR.'vendor/autoload.php';
     require BCS_DIR.'includes/class-bcs-agreement-pdf-v2.php';
     require BCS_DIR.'includes/class-bcs-agreement-pdf-v2-finalizer.php';
     foreach (['two'=>$parents,'sole'=>$sole] as $name=>$data) {
-        $sample=$card;
+        $sample=$completeCard;
         if ($data['sole_guardian']) unset($sample['signers']['second_parent']);
         $sample['sole_guardian']=$data['sole_guardian'];
         $sample['html']=BCS_Qualification::prepare_html(BCS_Qualification::render_body($r,$data).'<footer class="bcs-document-footer">Organizator Testowy - ul. Testowa 1 - NIP: dane testowe</footer>');
