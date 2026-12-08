@@ -167,7 +167,7 @@ if (is_readable(BCS_DIR.'vendor/autoload.php')) {
     check(BCS_Qualification::card(112)['hash']===$created['hash'],'Duplicate payment preserves snapshot');
     $fixture->paid_amount=100;BCS_Qualification::payment_received(113);check(BCS_Qualification::card(113)===null,'Deposit does not create a card');
     $fixture->paid_amount=3000;$fixture->sole_guardian=1;BCS_Qualification::payment_received(114);check(count(BCS_Qualification::card(114)['signers'])===2,'Sole custody freezes only parent and organizer');
-    check(count(BCS_Mailer::$mails)===3,'Sole guardian gets one invitation');
+    check(count(BCS_Mailer::$mails)===2,'Sole guardian gets one invitation');
     $panelCard=BCS_Qualification::card(112);
     $panelCard['signers']['second_parent']['token_hash']=hash('sha256','panel-secret');
     invoke('save',112,$panelCard);
