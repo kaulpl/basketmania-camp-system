@@ -69,7 +69,7 @@ invoke('signing_allowed',$r,$card,'organizer');$args=[1,&$card,'organizer'];(new
 check(BCS_Qualification::stage($card)==='card_signed','All signed');check(!isset($card['signers']['organizer']['challenge']),'Used challenge removed');
 $completeCard=invoke('card',1);
 // Invoice is now generated after full payment and confirmation of invoice data, before the qualification card.
-$invoiceRow=(object)array_merge((array)$r,['agreement_status'=>'accepted','invoice_status'=>'not_generated','start_date'=>'2027-07-01','billing_initialized_at'=>'2026-08-28 12:00:00']);
+$invoiceRow=(object)array_merge((array)$r,['agreement_status'=>'accepted','invoice_status'=>'not_generated','start_date'=>'2027-07-01','billing_initialized_at'=>'2026-08-28 12:00:00','billing_source'=>'parent_after_payment']);
 $GLOBALS['payment_fixture']=$invoiceRow;
 check(BCS_Workflow::invoice_available(1),'Confirmed invoice data after full payment unlocks invoice');
 $invoiceRow->billing_initialized_at=null;
