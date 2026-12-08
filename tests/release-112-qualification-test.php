@@ -99,7 +99,7 @@ $actionRow->status='cancelled';check(BCS_Qualification::organizer_action($action
 $actionRow->status='paid';$actionRow->paid_amount=500;check(BCS_Qualification::organizer_action($actionRow)==='','Partial payment hides signing');
 $actionRow->paid_amount=3000;invoke('save',1,$completeCard);
 check(BCS_Qualification::organizer_action($actionRow)==='','Signed card hides signing action');
-foreach (BCS_SMS::$messages as $sms) check(!str_contains($sms,'#') && (str_contains($sms,'kod podpisu karty kwalifikacyjnej:') || str_contains($sms,'indywidualnym linkiem')),'No qualification serial and only current qualification messaging in SMS');
+foreach (BCS_SMS::$messages as $sms) check(!str_contains($sms,'#') && (str_contains($sms,'kod podpisu karty kwalifikacyjnej:') || stripos($sms,'indywidualny link')!==false),'No qualification serial and only current qualification messaging in SMS');
 check(str_contains(file_get_contents(BCS_DIR.'includes/class-bcs-crm.php'),'echo BCS_Qualification::organizer_action($r);'),'Registration detail uses same signing action');
 $adminPanel=BCS_Qualification::admin_panel(1);
 check(str_contains($adminPanel,'data-qualification-admin-preview'),'CRM preview opens through popup trigger');
