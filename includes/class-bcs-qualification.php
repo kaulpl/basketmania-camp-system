@@ -312,6 +312,14 @@ final class BCS_Qualification {
         if ($role==='parent' && empty($card['sole_guardian']) && !empty($card['signers']['second_parent']) && empty($card['signers']['second_parent']['signed_at']) && empty($card['signers']['second_parent']['mail_sent_at'])) self::invite($id,$card,'second_parent');
         self::sync_status($id,$card);
         BCS_Utils::log('qualification_signed',['role'=>$role,'hash'=>$card['hash'],'sms_message_id'=>$s['sms_message_id'],'stage'=>self::stage($card)],$id);
+        if (self::stage($card)==='card_signed' && class_exists('BCS_Communication_Engine')) {
+            $notificationKey='bcs_registration_completed_'.$id;
+            if (add_option($notificationKey,BCS_Utils::now(),'','no')) {
+                $sent=BCS_Communication_Engine::send_to_registration($id,'registration_completed','email');
+                if(!$sent)delete_option($notificationKey);
+                BCS_Utils::log('registration_completed_notification',['email_success'=>(bool)$sent],$id);
+            }
+        }
         return 'Podpis został zapisany. '.(self::stage($card)==='card_signed'?'Karta jest podpisana przez wszystkie wymagane osoby.':'Pozostali podpisujący mają własne linki i kody SMS.');
     }
 

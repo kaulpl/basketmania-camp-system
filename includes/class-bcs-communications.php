@@ -97,6 +97,12 @@ class BCS_Communications {
                 'body' => 'Dzień dobry {{PARENT_NAME}},<br><br>zaksięgowaliśmy pełną płatność za udział {{CHILD_NAME}} w {{CAMP_NAME}}.<br><br>Uzupełnij teraz dane do faktury. Po ich potwierdzeniu system wyśle fakturę do KSeF i przygotuje PDF, a następnie przeprowadzi Cię przez uzupełnienie i podpisanie karty kwalifikacyjnej.<br><br><a href="{{PORTAL_URL}}" style="display:inline-block;background:#f97316;color:#fff;padding:13px 20px;border-radius:8px;text-decoration:none;font-weight:700">Uzupełnij dane do faktury</a><br><br>Wiadomość otrzymuje wyłącznie główny rodzic zgłaszający uczestnika.<br><br>Basketmania Camp',
                 'sms' => '',
             ],
+            'registration_completed' => [
+                'name' => 'Proces rejestracji zakończony',
+                'subject' => 'Proces rejestracji na {{CAMP_NAME}} zakończony pomyślnie',
+                'body' => 'Dzień dobry {{PARENT_NAME}},<br><br><strong>Cały proces rejestracji na obóz przebiegł pomyślnie!</strong> Dziękujemy, że jesteś z nami i nie możemy się doczekać spotkania na tegorocznym Campie. Przed obozem otrzymacie Państwo komplet informacji organizacyjnych, który pomoże odpowiednio przygotować się na nasz obóz.<br><br><a href="{{PORTAL_URL}}" style="display:inline-block;background:#f97316;color:#fff;padding:13px 20px;border-radius:8px;text-decoration:none;font-weight:700">Otwórz Panel Rodzica</a><br><br>Pozdrawiamy<br>Basketmania Camp',
+                'sms' => '',
+            ],
         ];
     }
 
