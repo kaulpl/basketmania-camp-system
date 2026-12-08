@@ -13,11 +13,11 @@ $communications=file_get_contents($root.'/includes/class-bcs-communications.php'
 $check(str_contains($plugin,'Version: 1.12.22')&&str_contains($plugin,"BCS_VERSION', '1.12.22'"),'Wersja wtyczki musi wynosić 1.12.22.');
 $check(!str_contains($qualification,'Karta będzie dostępna po zaksięgowaniu pełnej wpłaty.'),'Panel rodzica nie może pokazywać nieaktualnego modułu oczekiwania na kartę.');
 $check(str_contains($release,'BCS_KSeF_Invoice_Flow::generate_and_submit')&&str_contains($release,'billing_ksef_description'),'Potwierdzenie danych faktury musi uruchamiać KSeF i zachować opis.');
-$check(str_contains($release,'notify_full_payment')&&str_contains($release,"(string)($r->parent_email ?? '')"),'Informacja po pełnej wpłacie ma trafić do głównego rodzica.');
+$check(str_contains($release,'notify_full_payment')&&str_contains($release,'BCS_Mailer::send((string)$r->parent_email'),'Informacja po pełnej wpłacie ma trafić do głównego rodzica.');
 $check(str_contains($release,"'parent_signed'")&&str_contains($release,'Cofnij umowę z podpisu i popraw formularz'),'Organizator musi móc wycofać umowę podpisaną tylko przez rodzica.');
 $check(str_contains($payments,'BCS_Release_11220::notify_full_payment')&&str_contains($deposits,'BCS_Release_11220::notify_full_payment'),'Stripe i końcowa wpłata ręczna muszą uruchamiać aktualny proces.');
 $check(str_contains($workflow,'billing_initialized_at')&&!str_contains(substr($workflow,strpos($workflow,'function invoice_available'),2200),'qualification_ready_for_invoice'),'Faktura ma być dostępna po danych faktury, przed kartą.');
-$check(str_contains($qualification,"BCS_SMS::send($phone")&&str_contains($qualification,"'second_parent'"),'Drugi rodzic ma otrzymać e-mail i SMS po podpisie głównego rodzica.');
+$check(str_contains($qualification,"BCS_SMS::send(\$signer['phone']")&&str_contains($qualification,"'second_parent'"),'Drugi rodzic ma otrzymać e-mail i SMS po podpisie głównego rodzica.');
 $progress=substr($front,strpos($front,"self::step('Faktura'"),1000);$check(strpos($progress,"self::step('Faktura'")<strpos($progress,"self::step('Karta kwalifikacyjna'"),'W panelu rodzica faktura musi poprzedzać kartę.');
 $check(str_contains($css,'.bcs-parent-hero h1')&&str_contains($css,'color:#fff!important'),'Nazwa turnusu w nagłówku musi być widoczna.');
 $check(str_contains($ksef,'token_save_notice')&&str_contains($ksef,'Status konfiguracji KSeF')&&str_contains($ksef,'BCS_KSEF_SECRET_KEY')&&str_contains($ksef,'brak zapisanego tokena'),'Ustawienia muszą pokazywać status TEST/PRODUKCJA i diagnostykę klucza.');
