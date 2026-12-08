@@ -185,10 +185,10 @@ class BCS_Workflow {
     public static function invoice_available(int $id): bool {
         global $wpdb;
         if(class_exists('BCS_Invoices') && BCS_Invoices::has_invoice($id)) return false;
-        $r=$wpdb->get_row($wpdb->prepare("SELECT r.status,r.agreement_status,r.total_amount,r.paid_amount,r.billing_initialized_at,c.start_date FROM ".BCS_DB::table('registrations')." r JOIN ".BCS_DB::table('camps')." c ON c.id=r.camp_id WHERE r.id=%d",$id));
+        $r=$wpdb->get_row($wpdb->prepare("SELECT r.status,r.agreement_status,r.total_amount,r.paid_amount,r.billing_initialized_at,r.billing_source,c.start_date FROM ".BCS_DB::table('registrations')." r JOIN ".BCS_DB::table('camps')." c ON c.id=r.camp_id WHERE r.id=%d",$id));
         if(!$r || $r->status==='cancelled' || $r->agreement_status!=='accepted') return false;
         if((float)$r->total_amount<=0 || (float)$r->paid_amount<(float)$r->total_amount) return false;
-        return !empty($r->billing_initialized_at);
+        return !empty($r->billing_initialized_at) && (string)($r->billing_source ?? '') === 'parent_after_payment';
     }
 
     public static function refresh_invoice_readiness(int $id): void {
