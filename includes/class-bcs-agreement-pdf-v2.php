@@ -155,7 +155,7 @@ final class BCS_Agreement_PDF_V2 {
                 ));
                 if ($row) {
                     $parts = [];
-                    $name = trim((string)$row->name.' '.(string)$row->legal_form);
+                    $name = trim((string)$row->name);
                     if ($name !== '') $parts[] = $name;
                     if (!empty($row->address)) $parts[] = trim((string)$row->address);
                     if (!empty($row->nip)) $parts[] = 'NIP: '.trim((string)$row->nip);

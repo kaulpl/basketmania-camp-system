@@ -103,6 +103,15 @@ class BCS_Invoices {
         ];
     }
 
+    /** Jedyny opis dodatkowy używany równocześnie w PDF oraz XML KSeF. */
+    public static function additional_description_from_registration(object $r): string {
+        $description=trim((string)($r->billing_ksef_description??''));
+        if($description==='')$description=trim((string)($r->invoice_ksef_description??''));
+        if($description==='')$description=trim((string)($r->invoice_notes??''));
+        $description=preg_replace('/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/u','',$description)??'';
+        return function_exists('mb_substr')?mb_substr($description,0,256,'UTF-8'):substr($description,0,256);
+    }
+
     public static function ensure_invoice(int $registration_id): string {
         global $wpdb;
         $existing=$wpdb->get_row($wpdb->prepare("SELECT * FROM ".BCS_DB::table('invoices')." WHERE registration_id=%d ORDER BY id DESC LIMIT 1",$registration_id));
@@ -148,7 +157,7 @@ class BCS_Invoices {
         $vars=[
             '{{LOGO_DATA_URI}}'=>self::logo_data_uri(),'{{INVOICE_NUMBER}}'=>$number,'{{ORGANIZER_NAME}}'=>esc_html($r->organizer_name),'{{ORGANIZER_ADDRESS}}'=>nl2br(esc_html($r->organizer_address)),
             '{{ORGANIZER_NIP}}'=>esc_html($r->organizer_nip),'{{ORGANIZER_EMAIL}}'=>esc_html($r->organizer_email),'{{ORGANIZER_PHONE}}'=>esc_html($r->organizer_phone),
-            '{{BUYER_NAME}}'=>esc_html((string)$buyer['name']),'{{BUYER_ADDRESS}}'=>nl2br(esc_html($buyerAddress)),'{{BUYER_NIP}}'=>esc_html((string)$buyer['nip']),'{{INVOICE_NOTES}}'=>nl2br(esc_html((string)($r->invoice_notes??''))),
+            '{{BUYER_NAME}}'=>esc_html((string)$buyer['name']),'{{BUYER_ADDRESS}}'=>nl2br(esc_html($buyerAddress)),'{{BUYER_NIP}}'=>esc_html((string)$buyer['nip']),'{{INVOICE_NOTES}}'=>nl2br(esc_html(self::additional_description_from_registration($r))),
             '{{ISSUE_PLACE}}'=>esc_html($r->location ?: 'Pelplin'),'{{ISSUE_DATE}}'=>BCS_Utils::today('d-m-Y'),'{{SALE_DATE}}'=>BCS_Utils::today('d-m-Y'),
             '{{PAYMENT_DATE}}'=>!empty($r->paid_at)?esc_html(wp_date('d-m-Y',strtotime($r->paid_at))):BCS_Utils::today('d-m-Y'),
             '{{CAMP_NAME}}'=>esc_html($r->camp_name),'{{CAMP_DATES}}'=>esc_html($r->start_date.' – '.$r->end_date),
