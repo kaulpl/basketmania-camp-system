@@ -143,6 +143,18 @@ class BCS_Documents {
         );
     }
 
+    public static function qualification_pdf(int $id): string {
+        if (!class_exists('BCS_Qualification')) return '';
+        $html = BCS_Qualification::signed_document_html($id);
+        if ($html === '') return '';
+        return self::pdf_or_error(
+            $html,
+            self::dir($id).'/04-karta-kwalifikacyjna-podpisana.pdf',
+            'Karta kwalifikacyjna',
+            true
+        );
+    }
+
     public static function regulations_pdf(int $id): string {
         $r = self::row($id);
         if (!$r) return '';
@@ -341,6 +353,7 @@ class BCS_Documents {
             'agreement_sent'=>self::agreement_pdf($id, 'sent'),
             'agreement_signed'=>self::agreement_pdf($id, 'signed'),
             'agreement_current'=>self::agreement_pdf($id, 'current'),
+            'qualification'=>self::qualification_pdf($id),
             'invoice'=>self::invoice_path($id),
             'complete'=>self::complete_pdf($id),
             default=>'',

@@ -50,6 +50,8 @@ jobs:
         run: php tests/release-11221-qualification-data-flow-test.php
       - name: Release 1.12.22 payment, KSeF and communication flow test
         run: php tests/release-11222-process-ksef-communications-test.php
+      - name: Release 1.12.23 parent follow-up and signed documents test
+        run: php tests/release-11223-parent-flow-documents-test.php
       - name: Deposit and final payment regression tests
         run: php tests/deposit-payments-test.php
       - name: Deposit JavaScript syntax

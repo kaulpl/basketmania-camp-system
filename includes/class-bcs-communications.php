@@ -219,6 +219,10 @@ class BCS_Communications {
         if ($sms === '') $sms = 'Basketmania Camp: masz nowa wiadomosc dotyczaca zgloszenia. Wiecej informacji w wiadomosci e-mail.';
         $ok = true; $email_ok = null; $sms_ok = null; $attachments = [];
         if ($with_package) $attachments = BCS_Document_Engine::build_package_attachments($registration_id);
+        if ($template_key === 'agreement_signed') {
+            $signedAgreement = BCS_Document_Engine::agreement_pdf($registration_id, 'signed');
+            if ($signedAgreement !== '' && file_exists($signedAgreement)) $attachments[] = $signedAgreement;
+        }
         if ($template_key === 'pre_camp') {
             $regulations = BCS_Document_Engine::regulations_pdf($registration_id);
             if ($regulations && file_exists($regulations)) $attachments[] = $regulations;
