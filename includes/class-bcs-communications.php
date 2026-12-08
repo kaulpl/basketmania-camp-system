@@ -34,8 +34,8 @@ class BCS_Communications {
             'camp_form_verified' => [
                 'name'=>'Potwierdzenie poprawności formularza obozowego',
                 'subject'=>'Formularz obozowy został potwierdzony – {{CAMP_NAME}}',
-                'body'=>'Dzień dobry {{PARENT_NAME}},<br><br>Informujemy, że dane w formularzu obozowym uczestnika <strong>{{CHILD_NAME}}</strong> zostały sprawdzone i potwierdzone przez Organizatora Basketmania Camp.<br><br>Wzór umowy jest już dostępny w panelu rodzica. Kolejne informacje dotyczące podpisania umowy otrzymają Państwo w następnym etapie.<br><br><a href="{{PORTAL_URL}}" style="display:inline-block;background:#f97316;color:#ffffff;padding:13px 20px;border-radius:8px;text-decoration:none;font-weight:700">Otwórz panel rodzica</a><br><br>Turnus: {{CAMP_NAME}}<br>Termin: {{CAMP_DATES}}<br>Miejsce: {{CAMP_LOCATION}}',
-                'sms'=>'Basketmania Camp: formularz obozowy {{CHILD_NAME}} został potwierdzony przez Organizatora.',
+                'body'=>'Dzień dobry {{PARENT_NAME}},<br><br>Formularz obozowy uczestnika <strong>{{CHILD_NAME}}</strong> został przesłany. Na jego podstawie system przygotował umowę i udostępnił ją od razu do podpisu w Panelu Rodzica.<br><br><a href="{{PORTAL_URL}}" style="display:inline-block;background:#f97316;color:#ffffff;padding:13px 20px;border-radius:8px;text-decoration:none;font-weight:700">Otwórz i podpisz umowę</a><br><br>Po podpisie rodzica umowę potwierdzi Organizator.<br><br>Turnus: {{CAMP_NAME}}<br>Termin: {{CAMP_DATES}}<br>Miejsce: {{CAMP_LOCATION}}',
+                'sms'=>'Basketmania Camp: formularz obozowy {{CHILD_NAME}} zostal zapisany. Umowa jest dostepna do podpisu w Panelu Rodzica.',
             ],
             'draft_agreement' => [
                 'name'=>'Potwierdzenie rejestracji i draft umowy',
@@ -46,7 +46,7 @@ class BCS_Communications {
             'agreement_sent' => [
                 'name'=>'Właściwa umowa do akceptacji',
                 'subject'=>'Umowa {{AGREEMENT_NUMBER}} do akceptacji',
-                'body'=>'Dzień dobry {{PARENT_NAME}},<br><br>umowa dotycząca udziału {{CHILD_NAME}} w {{CAMP_NAME}} jest gotowa do akceptacji kodem SMS.<br><br><a href="{{PORTAL_URL}}" style="display:inline-block;background:#f97316;color:#ffffff;padding:13px 20px;border-radius:8px;text-decoration:none;font-weight:700">Podpisz umowę w Panelu Rodzica</a>',
+                'body'=>'Dzień dobry {{PARENT_NAME}},<br><br>umowa dotycząca udziału {{CHILD_NAME}} w {{CAMP_NAME}} jest gotowa do podpisu kodem SMS.<br><br><a href="{{PORTAL_URL}}" style="display:inline-block;background:#f97316;color:#ffffff;padding:13px 20px;border-radius:8px;text-decoration:none;font-weight:700">Otwórz i podpisz umowę w Panelu Rodzica</a><br><br>Po zapisaniu podpisu rodzica dokument będzie oczekiwał na podpis Organizatora. Dopiero po obu podpisach rozpocznie się etap płatności.',
                 'sms'=>'Basketmania Camp: umowa {{AGREEMENT_NUMBER}} jest gotowa do podpisu. Otworz panel rodzica, przeczytaj umowe i potwierdz podpis kodem SMS.',
             ],
             'agreement_reminder' => [
@@ -88,13 +88,13 @@ class BCS_Communications {
             'invoice_issued' => [
                 'name' => 'Wystawienie faktury',
                 'subject' => 'Faktura {{INVOICE_NUMBER}} – {{CAMP_NAME}}',
-                'body' => 'Dzień dobry {{PARENT_NAME}},<br><br>została wygenerowana faktura <strong>{{INVOICE_NUMBER}}</strong> dotycząca udziału {{CHILD_NAME}} w {{CAMP_NAME}} na kwotę <strong>{{INVOICE_AMOUNT}} zł</strong>.<br><br>Dokument PDF znajduje się w załączniku oraz jest dostępny w Panelu Rodzica.<br><br><a href="{{INVOICE_URL}}" style="display:inline-block;background:#f57618;color:#fff;padding:13px 20px;border-radius:9px;text-decoration:none;font-weight:700">Pobierz fakturę</a><br><br>Pozdrawiamy<br>Basketmania Camp',
+                'body' => 'Dzień dobry {{PARENT_NAME}},<br><br>faktura <strong>{{INVOICE_NUMBER}}</strong> dotycząca udziału {{CHILD_NAME}} w {{CAMP_NAME}} została przyjęta w KSeF.<br>Numer KSeF: <strong>{{KSEF_NUMBER}}</strong><br>Kwota: <strong>{{INVOICE_AMOUNT}} zł</strong>.<br><br>PDF z numerem KSeF znajduje się w załączniku oraz w Panelu Rodzica.<br><br><a href="{{INVOICE_URL}}" style="display:inline-block;background:#f57618;color:#fff;padding:13px 20px;border-radius:9px;text-decoration:none;font-weight:700">Pobierz fakturę PDF</a><br><br>Pozdrawiamy<br>Basketmania Camp',
                 'sms' => 'Zostala wygenerowana faktura do zgloszenia {{CHILD_NAME}} na {{CAMP_NAME}}. Prosze sprawdzic skrzynke pocztowa.',
             ],
             'paid' => [
                 'name' => 'Potwierdzenie opłacenia',
                 'subject' => 'Udział w {{CAMP_NAME}} został opłacony',
-                'body' => "Dzień dobry {{PARENT_NAME}},\n\npotwierdzamy opłacenie udziału {{CHILD_NAME}} w {{CAMP_NAME}}. Pakiet dokumentów został dołączony do wiadomości i jest dostępny w panelu rodzica:\n{{PORTAL_URL}}\n\nBasketmania Camp",
+                'body' => 'Dzień dobry {{PARENT_NAME}},<br><br>zaksięgowaliśmy pełną płatność za udział {{CHILD_NAME}} w {{CAMP_NAME}}.<br><br>Uzupełnij teraz dane do faktury. Po ich potwierdzeniu system wyśle fakturę do KSeF i przygotuje PDF, a następnie przeprowadzi Cię przez uzupełnienie i podpisanie karty kwalifikacyjnej.<br><br><a href="{{PORTAL_URL}}" style="display:inline-block;background:#f97316;color:#fff;padding:13px 20px;border-radius:8px;text-decoration:none;font-weight:700">Uzupełnij dane do faktury</a><br><br>Wiadomość otrzymuje wyłącznie główny rodzic zgłaszający uczestnika.<br><br>Basketmania Camp',
                 'sms' => '',
             ],
         ];

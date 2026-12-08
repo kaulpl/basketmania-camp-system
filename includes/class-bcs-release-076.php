@@ -9,6 +9,7 @@ final class BCS_Release_076 {
         add_action('admin_init', [__CLASS__, 'handle_classic_invoice_actions'], 0);
         add_action('admin_menu', [__CLASS__, 'replace_pages'], 10000);
         add_action('admin_footer', [__CLASS__, 'organizer_environment_ui'], 80);
+        add_action('admin_notices', [__CLASS__, 'token_save_notice']);
         add_action('admin_head', [__CLASS__, 'crm_invoice_script'], 0);
 
         add_action('wp_ajax_bcs_ksef_test_prepare_076', [__CLASS__, 'ajax_test_prepare']);
@@ -54,7 +55,32 @@ final class BCS_Release_076 {
         ];
         self::save_token_fields($data, 'test', (string)wp_unslash($_POST['ksef_token']??''), !empty($_POST['ksef_remove_token']));
         self::save_token_fields($data, 'production', (string)wp_unslash($_POST['ksef_production_token']??''), !empty($_POST['ksef_remove_production_token']));
-        $wpdb->update(BCS_DB::table('organizers'), $data, ['id'=>$id]);
+        $updated = $wpdb->update(BCS_DB::table('organizers'), $data, ['id'=>$id]);
+        $saved = $wpdb->get_row($wpdb->prepare('SELECT * FROM '.BCS_DB::table('organizers').' WHERE id=%d', $id));
+        $keyReady = BCS_KSeF_Config::master_key_material() !== '' && function_exists('sodium_crypto_secretbox');
+        $lastError = (string)($data['ksef_last_test_message'] ?? '');
+        set_transient('bcs_ksef_token_notice_'.get_current_user_id(), [
+            'success' => $updated !== false && $lastError === '',
+            'key_ready' => $keyReady,
+            'test' => $saved ? BCS_KSeF_Secret::configured($saved, 'test') : false,
+            'production' => $saved ? BCS_KSeF_Secret::configured($saved, 'production') : false,
+            'message' => $updated === false ? 'Nie udało się zapisać ustawień KSeF w bazie danych.' : $lastError,
+        ], 2 * MINUTE_IN_SECONDS);
+    }
+
+    public static function token_save_notice(): void {
+        if (!current_user_can('manage_options')) return;
+        $key = 'bcs_ksef_token_notice_'.get_current_user_id();
+        $notice = get_transient($key);
+        if (!is_array($notice)) return;
+        delete_transient($key);
+        $ok = !empty($notice['success']);
+        $summary = 'KSeF: TEST '.(!empty($notice['test']) ? '— token zapisany' : '— brak tokena')
+            .'; PRODUKCJA '.(!empty($notice['production']) ? '— token zapisany' : '— brak tokena')
+            .'; klucz szyfrujący '.(!empty($notice['key_ready']) ? '— gotowy.' : '— brak lub Sodium niedostępne.');
+        $message = trim((string)($notice['message'] ?? ''));
+        echo '<div class="notice '.($ok ? 'notice-success' : 'notice-error').' is-dismissible"><p><strong>'
+            .esc_html($summary).'</strong>'.($message !== '' ? '<br>'.esc_html($message) : '').'</p></div>';
     }
 
     private static function save_token_fields(array &$data, string $environment, string $token, bool $remove): void {
@@ -70,13 +96,17 @@ final class BCS_Release_076 {
     public static function organizer_environment_ui(): void {
         if (!current_user_can('manage_options') || sanitize_key(wp_unslash($_GET['page']??''))!=='bcs-organizers') return;
         $id=absint($_GET['edit']??0);if(!$id)return;global $wpdb;$o=$wpdb->get_row($wpdb->prepare('SELECT * FROM '.BCS_DB::table('organizers').' WHERE id=%d',$id));if(!$o)return;
-        $env=BCS_KSeF_Config::allowed_environment((string)($o->ksef_environment??'test'));$prodConfigured=BCS_KSeF_Secret::configured($o,'production');
+        $env=BCS_KSeF_Config::allowed_environment((string)($o->ksef_environment??'test'));
+        $testConfigured=BCS_KSeF_Secret::configured($o,'test');
+        $prodConfigured=BCS_KSeF_Secret::configured($o,'production');
+        $masterKeyReady=BCS_KSeF_Config::master_key_material()!=='' && function_exists('sodium_crypto_secretbox');
         ?>
         <script>
         (()=>{const details=[...document.querySelectorAll('.bcs-organizer-section-074')].find(el=>el.textContent.includes('KSeF API'));if(!details)return;const grid=details.querySelector('.bcs-form-grid');if(!grid)return;
         const summary=details.querySelector('summary strong');if(summary)summary.textContent='KSeF API 2.0';
         const hidden=grid.querySelector('input[type="hidden"][name="ksef_environment"]');if(hidden)hidden.remove();const disabled=grid.querySelector('select[disabled]');if(disabled){disabled.disabled=false;disabled.name='ksef_environment';disabled.innerHTML='<option value="test">TEST – api-test.ksef.mf.gov.pl</option><option value="production">PRODUKCJA – api.ksef.mf.gov.pl</option>';disabled.value=<?php echo wp_json_encode($env); ?>;const label=disabled.closest('label')?.querySelector('span');if(label)label.textContent='Środowisko dla właściwych faktur';}
         const firstToken=grid.querySelector('input[name="ksef_token"]');if(firstToken){const s=firstToken.closest('label')?.querySelector('span');if(s)s.textContent='Token KSeF TEST';}
+        if(!grid.querySelector('.bcs-ksef-token-status-11222')){const status=document.createElement('div');status.className='bcs-span-2 bcs-ksef-token-status-11222';status.style.cssText='padding:14px 16px;border:1px solid #d6deea;border-radius:10px;background:#f8fafc;line-height:1.6';status.innerHTML='<strong>Status konfiguracji KSeF</strong><br>TEST: <?php echo esc_js($testConfigured?'token zapisany':'brak zapisanego tokena'); ?><br>PRODUKCJA: <?php echo esc_js($prodConfigured?'token zapisany':'brak zapisanego tokena'); ?><br>Klucz szyfrujący: <?php echo esc_js($masterKeyReady?'gotowy':'brak BCS_KSEF_SECRET_KEY lub rozszerzenia Sodium'); ?><?php if(!$masterKeyReady): ?><p style="margin:8px 0 0">Dodaj w <code>wp-config.php</code> przed komentarzem końcowym: <code>define(&#039;BCS_KSEF_SECRET_KEY&#039;, &#039;TU_WSTAW_DLUGI_LOSOWY_SEKRET&#039;);</code>. Bez klucza tokeny nie mogą zostać bezpiecznie zapisane.</p><?php endif; ?>';grid.prepend(status);}
         if(!grid.querySelector('input[name="ksef_production_token"]')){const label=document.createElement('label');label.className='bcs-span-2';label.innerHTML='<span>Token KSeF PRODUKCJA</span><input type="password" autocomplete="new-password" name="ksef_production_token" placeholder="<?php echo esc_js($prodConfigured?'Token produkcyjny zapisany — pozostaw puste, aby zachować':'Wklej token wygenerowany w produkcyjnym KSeF'); ?>">';if(firstToken?.closest('label'))firstToken.closest('label').insertAdjacentElement('afterend',label);if(<?php echo $prodConfigured?'true':'false'; ?>){const info=document.createElement('div');info.className='bcs-ksef-saved-token-075';info.innerHTML='<strong>✓ Token KSeF PRODUKCJA jest zapisany i zaszyfrowany.</strong><p>Pozostaw pole puste, aby zachować zapisany token.</p><label style="display:block;margin-top:8px"><input type="checkbox" name="ksef_remove_production_token" value="1"> Usuń zapisany token produkcyjny</label>';label.insertAdjacentElement('beforebegin',info);}}
         const title=details.querySelector('.bcs-settings-summary');if(title)title.textContent='TEST / PRODUKCJA';
         })();

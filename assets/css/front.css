@@ -95,3 +95,5 @@
  .bcs-progress-card .bcs-steps-five .bcs-step.current .bcs-step-copy{padding-right:52px;}
 }
 .bcs-parent-dashboard .bcs-status-card{padding:12px 16px}.bcs-parent-dashboard .bcs-status-card .bcs-card-head{margin:0}.bcs-parent-dashboard .bcs-status-card .bcs-card-head h2{font-size:15px;margin:0}.bcs-parent-dashboard .bcs-status-card h3{margin:8px 0 2px;font-size:18px}.bcs-parent-dashboard .bcs-status-card p{margin:0;font-size:13px;line-height:1.35}.bcs-parent-dashboard .bcs-status-card .bcs-badge{padding:4px 8px;font-size:11px}
+
+.bcs-parent-dashboard .bcs-parent-hero-modern h1,.bcs-parent-dashboard .bcs-parent-hero h1{display:block!important;visibility:visible!important;opacity:1!important;color:#fff!important;text-shadow:0 2px 12px rgba(0,0,0,.28);position:relative;z-index:2}

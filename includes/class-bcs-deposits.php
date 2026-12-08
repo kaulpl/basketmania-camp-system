@@ -80,7 +80,7 @@ final class BCS_Deposits {
             BCS_Workflow::refresh_invoice_readiness($id);
             BCS_Utils::log($full?'bank_payment_marked_paid':'bank_deposit_recorded',['payment_record_id'=>$payment_id,'amount'=>$amount/100,'remaining'=>($total-$new)/100,'confirmed_at'=>$paid_at,'booked_at'=>$now],$id,(int)$r->agreement_id);
             if ($full) {
-                if (class_exists('BCS_Communications')) BCS_Communication_Engine::send_to_registration($id,'paid','email','', '',false);
+                if (class_exists('BCS_Release_11220')) BCS_Release_11220::notify_full_payment($id); elseif (class_exists('BCS_Communications')) BCS_Communication_Engine::send_to_registration($id,'paid','email','', '',false);
                 BCS_Qualification::payment_received($id);
             }
         } catch (Throwable $e) { BCS_Utils::log('bank_payment_followup_error',['message'=>$e->getMessage()],$id); }
