@@ -122,7 +122,7 @@ class BCS_CRM {
         $card_signing=BCS_Qualification::organizer_action($r);
         if ($card_signing!=='') return $quick.$card_signing.'</div>';
         if($r->status==='new') $quick.=self::workflow_button((int)$r->id,'confirm_registration','Potwierdź rejestrację');
-        elseif(($r->form_status??'')==='complete' && empty($r->form_verified_at)) $quick.=self::list_action_form((int)$r->id,'verify_form','Akceptuj formularz','button');
+        elseif(($r->form_status??'')==='complete' && empty($r->form_verified_at)) $quick.=self::list_action_form((int)$r->id,'verify_form','Przygotuj i wyślij nową umowę','button');
         elseif(!empty($r->form_verified_at) && ($r->agreement_record_status??'')!=='accepted' && ($r->agreement_record_status??'')!=='pending') $quick.=self::workflow_button((int)$r->id,'send_agreement','Wyślij umowę');
         elseif(($r->agreement_record_status??'')==='accepted' && (float)$r->paid_amount < (float)$r->total_amount) $quick.=self::list_action_form((int)$r->id,'mark_paid','Zaksięguj wpłatę','button').BCS_Deposits::button($r);
         elseif($r->invoice_status==='generated') $quick.=self::list_action_form((int)$r->id,'invoice_send','Wyślij fakturę','button');
@@ -148,6 +148,7 @@ class BCS_CRM {
         }
         elseif ($action === 'verify_form') {
             $ok = BCS_Workflow_Engine::verify_form($id);
+            if ($ok) $ok = BCS_Workflow::send_agreement($id, true);
             $verify_result = BCS_Workflow_Engine::last_form_verification_result();
             set_transient('bcs_form_verify_'.get_current_user_id().'_'.$id, $verify_result, 5 * MINUTE_IN_SECONDS);
         }
@@ -431,7 +432,7 @@ class BCS_CRM {
         echo '<div class="bcs-crm-layout"><main><section class="bcs-panel"><h2>Podsumowanie</h2><div class="bcs-stat-grid"><div><span>Status</span><strong><span class="bcs-badge '.esc_attr(self::status_class($r->status)).'">'.esc_html(BCS_Workflow_Engine::statuses()[$r->status]??$r->status).'</span></strong></div><div><span>Formularz obozowy</span><strong class="bcs-summary-value">'.$form_check.esc_html(!empty($r->form_verified_at)?'Zweryfikowany':(($r->form_status??'')==='complete'?'Oczekuje na weryfikację':'Do uzupełnienia')).$form_download.'</strong></div><div><span>Umowa</span><strong class="bcs-summary-value">'.$agreement_check.esc_html($r->agreement_number?:'—').$agreement_download.'</strong></div><div><span>Płatność</span><strong>'.$payment_check.number_format((float)$r->paid_amount,2,',',' ').' / '.number_format((float)$r->total_amount,2,',',' ').' zł</strong></div>'.(!empty($r->invoice_real_id)?'<div><span>Faktura</span><strong class="bcs-summary-value">'.$invoice_check.esc_html($r->invoice_number?:'Wygenerowana').$invoice_download.'</strong></div>':'').'</div><p><strong>Turnus:</strong> '.esc_html($r->camp_name).' · '.esc_html($r->start_date.' – '.$r->end_date).' · '.esc_html($r->location).'</p><p><strong>Kontakt:</strong> <a href="mailto:'.esc_attr($r->parent_email).'">'.esc_html($r->parent_email).'</a> · <a href="tel:'.esc_attr($r->parent_phone).'">'.esc_html($r->parent_phone).'</a></p></section>';
         echo self::important_notes_panel($r);
         echo self::camp_form_accordion($r);
-        if(($r->form_status??'')==='complete' && empty($r->form_verified_at)) echo '<section class="bcs-panel bcs-form-verification"><h2>Weryfikacja formularza obozowego</h2><p>Formularz został uzupełniony przez rodzica i oczekuje na sprawdzenie. Po potwierdzeniu umowa będzie oczekiwać na ręczne wysłanie do podpisu przez organizatora.</p><form method="post">'.wp_nonce_field('bcs_crm_'.$id,'_wpnonce',true,false).'<input type="hidden" name="registration_id" value="'.$id.'"><button class="button button-primary" name="bcs_crm_action" value="verify_form"><span class="dashicons dashicons-yes-alt"></span> Potwierdź poprawność formularza obozowego</button></form></section>';
+        if(($r->form_status??'')==='complete' && empty($r->form_verified_at)) echo '<section class="bcs-panel bcs-form-verification"><h2>Nowa wersja umowy</h2><p>Umowa została wycofana, dlatego Formularz Obozowy jest ponownie edytowalny. Po poprawieniu danych rodzic może zapisać formularz samodzielnie albo organizator może teraz przygotować i wysłać nową wersję umowy. Poprzedni podpis nie zostanie przeniesiony.</p><form method="post">'.wp_nonce_field('bcs_crm_'.$id,'_wpnonce',true,false).'<input type="hidden" name="registration_id" value="'.$id.'"><button class="button button-primary" name="bcs_crm_action" value="verify_form"><span class="dashicons dashicons-email-alt"></span> Przygotuj i wyślij nową umowę</button></form></section>';
         echo self::agreement_accordion($r,$versions);
         echo self::documents_panel($r,$versions);
         echo BCS_Qualification::admin_panel((int)$r->id);

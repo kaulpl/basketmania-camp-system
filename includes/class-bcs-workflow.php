@@ -108,8 +108,7 @@ class BCS_Workflow {
         if(!$r || $r->status==='cancelled' || $r->form_status!=='complete') return false;
 
         if (is_wp_error(BCS_Qualification::parent_data((array)$r))) return false;
-        $agreement_id=(int)$r->agreement_id;
-        if(!$agreement_id) $agreement_id=BCS_Agreements::build_for_registration($id,'draft',false);
+        $agreement_id=BCS_Agreements::build_for_registration($id,'draft',false);
         if(!$agreement_id) return false;
 
         $now=BCS_Utils::now();
@@ -124,7 +123,7 @@ class BCS_Workflow {
 
         // Wersja robocza pozostaje wyłącznie w panelu administratora.
         self::$last_form_verification_result = ['verified'=>true,'email'=>false,'draft'=>false];
-        BCS_Utils::log('camp_form_verified',['manual_agreement_send_required'=>true],$id,$agreement_id);
+        BCS_Utils::log('camp_form_verified',['automatic'=>true],$id,$agreement_id);
         return true;
     }
 
@@ -136,13 +135,13 @@ class BCS_Workflow {
         return sprintf('%04d-01-01',$camp_year);
     }
 
-    public static function send_agreement(int $id): bool {
+    public static function send_agreement(int $id, bool $automatic=false): bool {
         global $wpdb;
         $r=$wpdb->get_row($wpdb->prepare("SELECT * FROM ".BCS_DB::table('registrations')." WHERE id=%d",$id));
-        if(!current_user_can('manage_options') || !$r || $r->status==='cancelled' || empty($r->form_verified_at))return false;
+        if((!$automatic && !current_user_can('manage_options')) || !$r || $r->status==='cancelled' || empty($r->form_verified_at))return false;
         $available=$r->agreement_available_from ?: self::default_agreement_date($r);
         $test_mode=self::test_mode_enabled();
-        if(!$test_mode && current_time('Y-m-d') < $available) return false;
+        if(!$automatic && !$test_mode && current_time('Y-m-d') < $available) return false;
         $is_reminder=($r->agreement_status==='pending' && !empty($r->agreement_id));
         if($is_reminder){
             if (is_wp_error(BCS_Qualification::parent_data((array)$r))) return false;
@@ -157,7 +156,7 @@ class BCS_Workflow {
         $now=BCS_Utils::now();
         $wpdb->update(BCS_DB::table('registrations'),['status'=>'agreement_sent','agreement_status'=>'pending','agreement_sent_at'=>$now,'agreement_sent_by'=>get_current_user_id(),'updated_at'=>$now],['id'=>$id]);
         $communication_ok=BCS_Communication_Engine::send_to_registration($id,'agreement_sent','both');
-        BCS_Utils::log($is_reminder?'agreement_signature_reminder_sent':'agreement_sent_by_admin',['email_sms_requested'=>true,'communication_success'=>$communication_ok], $id,$agreement_id); return true;
+        BCS_Utils::log($is_reminder?'agreement_signature_reminder_sent':($automatic?'agreement_sent_automatically':'agreement_sent_by_admin'),['email_sms_requested'=>true,'communication_success'=>$communication_ok], $id,$agreement_id); return true;
     }
 
     public static function send_stripe_link(int $id): bool {
