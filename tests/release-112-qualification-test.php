@@ -68,32 +68,18 @@ $args=[1,&$card,'second_parent',$second];(new ReflectionMethod(BCS_Qualification
 invoke('signing_allowed',$r,$card,'organizer');$args=[1,&$card,'organizer'];(new ReflectionMethod(BCS_Qualification::class,'send_code'))->invokeArgs(null,$args);$args=[1,&$card,'organizer',BCS_SMS::$codes['48600555666']];(new ReflectionMethod(BCS_Qualification::class,'sign'))->invokeArgs(null,$args);
 check(BCS_Qualification::stage($card)==='card_signed','All signed');check(!isset($card['signers']['organizer']['challenge']),'Used challenge removed');
 $completeCard=invoke('card',1);
-// Actual shared invoice gate: payment alone and parent signatures cannot unlock it.
-$invoiceRow=(object)array_merge((array)$r,['agreement_status'=>'accepted','invoice_status'=>'not_generated','start_date'=>'2027-07-01']);
+// Invoice is now generated after full payment and confirmation of invoice data, before the qualification card.
+$invoiceRow=(object)array_merge((array)$r,['agreement_status'=>'accepted','invoice_status'=>'not_generated','start_date'=>'2027-07-01','billing_initialized_at'=>'2026-08-28 12:00:00']);
 $GLOBALS['payment_fixture']=$invoiceRow;
-check(BCS_Workflow::invoice_available(1),'All required signatures unlock invoice');
-foreach (['parent','second_parent','organizer'] as $missingRole) {
-    $pending=$card;unset($pending['signers'][$missingRole]['signed_at']);invoke('save',1,$pending);
-    check(!BCS_Workflow::invoice_available(1),'Invoice blocked while awaiting '.$missingRole);
-}
-$pending=$card;unset($pending['signers']['second_parent']);invoke('save',1,$pending);
-check(!BCS_Workflow::invoice_available(1),'Missing second parent never implies sole custody');
-$pending=$completeCard;
-$pending['sole_guardian']=1;
-unset($pending['signers']['second_parent']);
-// Budujemy wariant samodzielnego opiekuna z niezmienionego, kompletnie
-// podpisanego dokumentu. Dzięki temu test nie dziedziczy stanu po poprzednim
-// negatywnym scenariuszu, niezależnie od semantyki referencji danej wersji PHP.
-invoke('save',1,$pending);
-check(BCS_Qualification::invoice_signatures_complete(1),'Declared sole guardian requires only parent and organizer signatures');
-unset($pending['signers']['organizer']['signed_at']);invoke('save',1,$pending);
-check(!BCS_Workflow::invoice_available(1),'Sole guardian still requires organizer');
-invoke('save',1,$completeCard);
-$invoiceRow->paid_amount=0;check(!BCS_Workflow::invoice_available(1),'Signatures do not replace payment');
+check(BCS_Workflow::invoice_available(1),'Confirmed invoice data after full payment unlocks invoice');
+$invoiceRow->billing_initialized_at=null;
+check(!BCS_Workflow::invoice_available(1),'Invoice data confirmation is required');
+$invoiceRow->billing_initialized_at='2026-08-28 12:00:00';
+$invoiceRow->paid_amount=0;check(!BCS_Workflow::invoice_available(1),'Invoice data does not replace payment');
 $invoiceRow->paid_amount=$invoiceRow->total_amount;
 $invoiceRow->status='cancelled';check(!BCS_Workflow::invoice_available(1),'Cancelled registration stays blocked');
 $invoiceRow->status='paid';
-check(!BCS_Workflow::invoice_available(999),'Missing qualification card blocks invoicing');
+check(BCS_Workflow::invoice_available(999),'Qualification signatures are not an invoice prerequisite');
 invoke('sync_status',1,$completeCard);
 check(end($GLOBALS['readiness_updates'])['invoice_status']==='ready_to_generate','Last signature refreshes invoice readiness');
 unset($GLOBALS['payment_fixture']);
