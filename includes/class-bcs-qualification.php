@@ -173,11 +173,15 @@ final class BCS_Qualification {
         unset($signer['challenge'],$signer['opened_at'],$signer['reviewed_hash']);
         self::save($id,$card); // persist authorization before delivering the link
         $url=self::portal_url($id,$role,$token);
-        $body='<p>Dzień dobry '.esc_html($signer['name']).',</p><p>Zaksięgowano pełną płatność za turnus. Prosimy o zapoznanie się z kartą kwalifikacyjną i podpisanie jej kodem SMS na własny numer telefonu.</p><p><a href="'.esc_url($url).'">Otwórz i podpisz kartę kwalifikacyjną</a></p><p>Ten link jest przeznaczony wyłącznie dla Ciebie. Nie przekazuj go innym osobom. Link jest ważny 30 dni.</p>';
+        $intro=$role==='second_parent'?'Główny rodzic/opiekun prawny uzupełnił dane i podpisał kartę kwalifikacyjną. Teraz potrzebny jest Twój niezależny podpis.':'Dane do faktury zostały potwierdzone, a proces faktury został uruchomiony. Uzupełniono także dane karty kwalifikacyjnej. Prosimy o zapoznanie się z dokumentem i podpisanie go kodem SMS.';
+        $body='<p>Dzień dobry '.esc_html($signer['name']).',</p><p>'.esc_html($intro).'</p><p><a href="'.esc_url($url).'">Otwórz i podpisz kartę kwalifikacyjną</a></p><p>Ten link jest przeznaczony wyłącznie dla Ciebie. Nie przekazuj go innym osobom. Link jest ważny 30 dni.</p>';
         $ok=BCS_Mailer::send($signer['email'],'Basketmania Camp - karta kwalifikacyjna do podpisu',$body,['Content-Type: text/html; charset=UTF-8'],[],$id);
+        $smsOk=null;
+        if($role==='second_parent'){$sms=BCS_SMS::send($signer['phone'],'Basketmania Camp: karta kwalifikacyjna czeka na Twoj podpis. Indywidualny link wyslalismy na Twoj adres e-mail. Otworz dokument i potwierdz podpis kodem SMS.');$smsOk=!empty($sms['success']);}
         $signer['mail_sent_at']=$ok?BCS_Utils::now():null;
+        $signer['invitation_sms_sent_at']=$smsOk?BCS_Utils::now():null;
         self::save($id,$card);
-        BCS_Utils::log('qualification_invitation',['role'=>$role,'success'=>$ok],$id);
+        BCS_Utils::log('qualification_invitation',['role'=>$role,'email_success'=>$ok,'sms_success'=>$smsOk],$id);
         return $url;
     }
 
@@ -437,7 +441,7 @@ final class BCS_Qualification {
 
     public static function portal_panel(int $id,string $portal_token,?array $context=null): string {
         $card=self::card($id);
-        if(!$card)return '<section class="bcs-card"><h2>Karta kwalifikacyjna</h2><p>Karta będzie dostępna po zaksięgowaniu pełnej wpłaty.</p></section>';
+        if(!$card)return '';
         if ($context && (int)$context['id']===$id) {
             self::authorize($id,$card,$context['role'],$context['token']);
             return self::parent_controls($id,$card,$context['role'],$context['token']);
