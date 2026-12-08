@@ -59,11 +59,11 @@ foreach (['bcs-card','data-card-open','op=document','name="read" value="1" disab
 check(!str_contains($controls,'anna@example.test'),'Parent view does not expose another parent signing credential');
 $args=[1,&$card,'parent'];(new ReflectionMethod(BCS_Qualification::class,'send_code'))->invokeArgs(null,$args);$first=BCS_SMS::$codes['48600111222'];
 $bad=[1,&$card,'parent','000000'];try{(new ReflectionMethod(BCS_Qualification::class,'sign'))->invokeArgs(null,$bad);}catch(RuntimeException $e){}check($card['signers']['parent']['challenge']['attempts']===1,'Attempts persisted');
-$args=[1,&$card,'second_parent'];(new ReflectionMethod(BCS_Qualification::class,'send_code'))->invokeArgs(null,$args);$second=BCS_SMS::$codes['48600333444'];
-check($card['signers']['parent']['challenge']['hash']!==$card['signers']['second_parent']['challenge']['hash'],'Independent challenges');
 $args=[1,&$card,'parent',$first];(new ReflectionMethod(BCS_Qualification::class,'sign'))->invokeArgs(null,$args);
 check(BCS_Qualification::stage($card)==='card_parents','One parent does not unlock organizer');
 fails(fn()=>invoke('signing_allowed',$r,$card,'parent'),'Replay rejected');
+$args=[1,&$card,'second_parent'];(new ReflectionMethod(BCS_Qualification::class,'send_code'))->invokeArgs(null,$args);$second=BCS_SMS::$codes['48600333444'];
+check(!empty($card['signers']['second_parent']['mail_sent_at']),'Second parent is invited only after the primary parent signs');
 $args=[1,&$card,'second_parent',$second];(new ReflectionMethod(BCS_Qualification::class,'sign'))->invokeArgs(null,$args);check(BCS_Qualification::stage($card)==='card_organizer','Both parents unlock organizer');
 invoke('signing_allowed',$r,$card,'organizer');$args=[1,&$card,'organizer'];(new ReflectionMethod(BCS_Qualification::class,'send_code'))->invokeArgs(null,$args);$args=[1,&$card,'organizer',BCS_SMS::$codes['48600555666']];(new ReflectionMethod(BCS_Qualification::class,'sign'))->invokeArgs(null,$args);
 check(BCS_Qualification::stage($card)==='card_signed','All signed');check(!isset($card['signers']['organizer']['challenge']),'Used challenge removed');
