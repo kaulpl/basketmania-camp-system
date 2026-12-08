@@ -161,9 +161,9 @@ if (is_readable(BCS_DIR.'vendor/autoload.php')) {
     $fixture=(object)array_merge((array)$r,$input,['invoice_status'=>'not_generated','agreement_status'=>'accepted','form_verified_at'=>'2026-08-28','organizer_name'=>'Test organizer','organizer_phone'=>'600555666','organizer_representative'=>'Test organizer','organizer_email'=>'org@example.test','name'=>'Test organizer','legal_form'=>'','address'=>'Testowo','nip'=>'','regon'=>'','krs'=>'','email'=>'org@example.test','phone'=>'600555666']);
     $GLOBALS['payment_fixture']=$fixture;BCS_Mailer::$mails=[];
     BCS_Qualification::payment_received(112);$created=BCS_Qualification::card(112);
-    check($created!==null && count(BCS_Mailer::$mails)===2,'Full payment creates a card and two invitations');
+    check($created!==null && count(BCS_Mailer::$mails)===1,'Full payment creates a card and invites the primary parent first');
     check(count($created['signers'])===3,'Required signatures frozen');
-    BCS_Qualification::payment_received(112);check(count(BCS_Mailer::$mails)===2,'Duplicate payment does not resend successful invitations');
+    BCS_Qualification::payment_received(112);check(count(BCS_Mailer::$mails)===1,'Duplicate payment does not resend the primary invitation');
     check(BCS_Qualification::card(112)['hash']===$created['hash'],'Duplicate payment preserves snapshot');
     $fixture->paid_amount=100;BCS_Qualification::payment_received(113);check(BCS_Qualification::card(113)===null,'Deposit does not create a card');
     $fixture->paid_amount=3000;$fixture->sole_guardian=1;BCS_Qualification::payment_received(114);check(count(BCS_Qualification::card(114)['signers'])===2,'Sole custody freezes only parent and organizer');
