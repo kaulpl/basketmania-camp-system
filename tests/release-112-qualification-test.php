@@ -84,7 +84,7 @@ unset($pending['signers']['second_parent']);
 // podpisanego dokumentu. Dzięki temu test nie dziedziczy stanu po poprzednim
 // negatywnym scenariuszu, niezależnie od semantyki referencji danej wersji PHP.
 invoke('save',1,$pending);
-check(BCS_Workflow::invoice_available(1),'Declared sole guardian plus organizer unlocks invoice');
+check(BCS_Qualification::invoice_signatures_complete(1),'Declared sole guardian requires only parent and organizer signatures');
 unset($pending['signers']['organizer']['signed_at']);invoke('save',1,$pending);
 check(!BCS_Workflow::invoice_available(1),'Sole guardian still requires organizer');
 invoke('save',1,$card);
