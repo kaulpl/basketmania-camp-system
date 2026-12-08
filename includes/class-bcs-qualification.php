@@ -136,11 +136,11 @@ final class BCS_Qualification {
         BCS_Workflow::refresh_invoice_readiness($id);
     }
 
-    public static function payment_received(int $id): void {
-        try { self::locked($id,function()use($id){
+    public static function payment_received(int $id): ?string {
+        try { return self::locked($id,function()use($id){
             $r=self::registration($id);
-            if (!$r || $r->status==='cancelled' || !self::fully_paid($r) || empty($r->form_verified_at)) return;
-            if (class_exists('BCS_Release_11220') && !BCS_Release_11220::billing_ready($id)) return;
+            if (!$r || $r->status==='cancelled' || !self::fully_paid($r) || empty($r->form_verified_at)) return null;
+            if (class_exists('BCS_Release_11220') && !BCS_Release_11220::billing_ready($id)) return null;
             $card=self::card($id);
             if (!$card) {
                 $parents=self::parent_data((array)$r);
@@ -159,12 +159,14 @@ final class BCS_Qualification {
                 self::save($id,$card);
                 BCS_Utils::log('qualification_created',['hash'=>$card['hash'],'parents'=>count($signers)-1],$id);
             }
-            if (empty($card['signers']['parent']['signed_at']) && empty($card['signers']['parent']['mail_sent_at'])) self::invite($id,$card,'parent');
+            $primary_url=null;
+            if (empty($card['signers']['parent']['signed_at']) && empty($card['signers']['parent']['mail_sent_at'])) $primary_url=self::invite($id,$card,'parent');
             self::sync_status($id,$card);
-        }); } catch (Throwable $e) { BCS_Utils::log('qualification_error',['message'=>$e->getMessage()],$id); }
+            return $primary_url;
+        }); } catch (Throwable $e) { BCS_Utils::log('qualification_error',['message'=>$e->getMessage()],$id);return null; }
     }
 
-    private static function invite(int $id,array &$card,string $role): void {
+    private static function invite(int $id,array &$card,string $role): string {
         $signer=&$card['signers'][$role];
         $token=bin2hex(random_bytes(32));
         $signer['token_hash']=hash('sha256',$token);$signer['token_expires']=time()+30*DAY_IN_SECONDS;
@@ -176,6 +178,7 @@ final class BCS_Qualification {
         $signer['mail_sent_at']=$ok?BCS_Utils::now():null;
         self::save($id,$card);
         BCS_Utils::log('qualification_invitation',['role'=>$role,'success'=>$ok],$id);
+        return $url;
     }
 
     public static function url(int $id,string $role='organizer',string $token='',string $op='view'): string {

@@ -92,21 +92,12 @@ final class BCS_Release_060 {
             ],
             'Uczestnik obozu' => [
                 ['Imię i nazwisko', trim((string)$r->child_first_name.' '.(string)$r->child_last_name)],
-                ['Adres uczestnika', self::participant_address($r), true],
                 ['Data urodzenia', $r->child_birth_date ?? ''],
                 ['PESEL', $r->child_pesel ?? ''],
                 ['Wzrost', !empty($r->child_height) ? (string)$r->child_height.' cm' : ''],
                 ['Waga', !empty($r->child_weight) ? (string)$r->child_weight.' kg' : ''],
                 ['Rozmiar stroju', $r->shirt_size ?? ''],
                 ['Klub', $r->child_club ?? ''],
-            ],
-            'Zdrowie, żywienie i szczepienia' => [
-                ['Specjalne potrzeby edukacyjne', $r->special_educational_needs ?? '', true],
-                ['Uwagi zdrowotne', $r->medical_notes ?? '', true],
-                ['Dieta i żywienie', $r->dietary_notes ?? '', true],
-                ['Szczepienie przeciw tężcowi – rok', $r->vaccination_tetanus ?? ''],
-                ['Szczepienie przeciw błonicy – rok', $r->vaccination_diphtheria ?? ''],
-                ['Inne szczepienia', $r->vaccination_other ?? '', true],
             ],
             'Informacje dotyczące pobytu' => [
                 ['Kontakt podczas pobytu', $r->stay_contact ?? '', true],
