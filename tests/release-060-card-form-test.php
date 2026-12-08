@@ -72,11 +72,12 @@ $html = BCS_Release_060::render_card_html($row);
 $headings = [
     'Rodzic / opiekun prawny',
     'Uczestnik obozu',
-    'Zdrowie, żywienie i szczepienia',
     'Informacje dotyczące pobytu',
     'Dane do faktury',
     'Turnus',
 ];
+$movedFields=['Specjalne potrzeby edukacyjne','Uwagi zdrowotne','Dieta i żywienie','Szczepienie przeciw tężcowi – rok','Szczepienie przeciw błonicy – rok','Inne szczepienia'];
+foreach($movedFields as $field)if(str_contains($html,$field))$fail('Qualification-only field remains in the camp form: '.$field);
 $previous = -1;
 foreach ($headings as $heading) {
     $position = strpos($html, $heading);

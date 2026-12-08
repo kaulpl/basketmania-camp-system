@@ -62,8 +62,8 @@ $html = BCS_Release_060::render_card_html($row);
 if (!str_contains($html, 'bcs-card-form-edit-060')) {
     $fail('Edit action is not available while the current agreement is still a draft.');
 }
-if (!str_contains($html, 'Sportowa 1') || !str_contains($html, '83-130 Pelplin')) {
-    $fail('Blank participant address is not displayed as the parent address.');
+if (str_contains($html, 'name="child_address"') || str_contains($html, '>Adres uczestnika<')) {
+    $fail('Participant address field remains visible in the camp form.');
 }
 
 $row->agreement_status = 'pending';
