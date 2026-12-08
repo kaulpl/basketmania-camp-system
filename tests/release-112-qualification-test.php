@@ -67,6 +67,7 @@ fails(fn()=>invoke('signing_allowed',$r,$card,'parent'),'Replay rejected');
 $args=[1,&$card,'second_parent',$second];(new ReflectionMethod(BCS_Qualification::class,'sign'))->invokeArgs(null,$args);check(BCS_Qualification::stage($card)==='card_organizer','Both parents unlock organizer');
 invoke('signing_allowed',$r,$card,'organizer');$args=[1,&$card,'organizer'];(new ReflectionMethod(BCS_Qualification::class,'send_code'))->invokeArgs(null,$args);$args=[1,&$card,'organizer',BCS_SMS::$codes['48600555666']];(new ReflectionMethod(BCS_Qualification::class,'sign'))->invokeArgs(null,$args);
 check(BCS_Qualification::stage($card)==='card_signed','All signed');check(!isset($card['signers']['organizer']['challenge']),'Used challenge removed');
+$completeCard=invoke('card',1);
 // Actual shared invoice gate: payment alone and parent signatures cannot unlock it.
 $invoiceRow=(object)array_merge((array)$r,['agreement_status'=>'accepted','invoice_status'=>'not_generated','start_date'=>'2027-07-01']);
 $GLOBALS['payment_fixture']=$invoiceRow;
@@ -77,7 +78,7 @@ foreach (['parent','second_parent','organizer'] as $missingRole) {
 }
 $pending=$card;unset($pending['signers']['second_parent']);invoke('save',1,$pending);
 check(!BCS_Workflow::invoice_available(1),'Missing second parent never implies sole custody');
-$pending=$card;
+$pending=$completeCard;
 $pending['sole_guardian']=1;
 unset($pending['signers']['second_parent']);
 // Budujemy wariant samodzielnego opiekuna z niezmienionego, kompletnie
