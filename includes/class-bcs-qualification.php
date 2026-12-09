@@ -371,7 +371,7 @@ final class BCS_Qualification {
         if (!BCS_PDF::available()) throw new RuntimeException('Generator PDF jest niedostępny.');
         $dompdf=new \Dompdf\Dompdf(['isRemoteEnabled'=>false,'isPhpEnabled'=>false,'defaultFont'=>'DejaVu Sans']);
         $dompdf->loadHtml(self::final_html($card),'UTF-8');$dompdf->setPaper('A4');$dompdf->render();
-        header('Content-Type: application/pdf');header('Content-Disposition: attachment; filename="'.(int)$id.'_karta-kwalifikacyjna-podpisana.pdf"');header('X-Content-Type-Options: nosniff');echo $dompdf->output();
+        header('Content-Type: application/pdf');header('Content-Disposition: attachment; filename="'.(int)$id.'-karta-kwalifikacyjna-podpisana.pdf"');header('X-Content-Type-Options: nosniff');echo $dompdf->output();
     }
 
     private static function page(int $id,array $card,string $role,string $token,string $message): void {

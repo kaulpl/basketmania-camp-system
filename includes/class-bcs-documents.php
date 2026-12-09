@@ -143,7 +143,9 @@ class BCS_Documents {
             );
         }
 
-        $name = $id.'_02-'.self::clean_name(strtolower(str_replace(' ', '-', $label))).'.pdf';
+        $name = $stage === 'signed'
+            ? $id.'-umowa-basketmaniacamp-podpisana.pdf'
+            : $id.'_02-'.self::clean_name(strtolower(str_replace(' ', '-', $label))).'.pdf';
         return self::pdf_or_error(
             self::html_document($label.' '.$r->agreement_number.' – zgłoszenie nr '.$id, '<p class="small"><strong>Zgłoszenie nr '.$id.'</strong></p>'.$html),
             self::dir($id).'/'.$name,
@@ -157,7 +159,7 @@ class BCS_Documents {
         if ($html === '') return '';
         return self::pdf_or_error(
             $html,
-            self::dir($id).'/'.$id.'_04-karta-kwalifikacyjna-podpisana.pdf',
+            self::dir($id).'/'.$id.'-karta-kwalifikacyjna-podpisana.pdf',
             'Karta kwalifikacyjna – zgłoszenie nr '.$id,
             true
         );
@@ -388,8 +390,22 @@ class BCS_Documents {
             'file'=>basename($path),
             'ip'=>BCS_Utils::client_ip(),
         ], $id, (int)$r->agreement_id);
-        $downloadName=self::clean_name($id.'_'.$type.'_'.basename($path));
+        $downloadName=match($type){
+            'agreement_signed'=>$id.'-umowa-basketmaniacamp-podpisana.pdf',
+            'qualification'=>$id.'-karta-kwalifikacyjna-podpisana.pdf',
+            'invoice'=>self::invoice_download_name($id,$path),
+            default=>self::clean_name($id.'_'.$type.'_'.basename($path)),
+        };
         self::stream($path,$downloadName);
+    }
+
+    private static function invoice_download_name(int $id,string $path): string {
+        global $wpdb;
+        $number=(string)$wpdb->get_var($wpdb->prepare(
+            "SELECT invoice_number FROM ".BCS_DB::table('invoices')." WHERE registration_id=%d ORDER BY id DESC LIMIT 1",
+            $id
+        ));
+        return $number!==''?self::clean_name(str_replace('/','-',$number).'.pdf'):basename($path);
     }
 
     private static function stream(string $path,string $filename=''): void {
