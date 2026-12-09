@@ -106,3 +106,8 @@
 
 /* 1.12.27: postęp wszystkich etapów pozostaje widoczny przez cały proces. */
 .bcs-parent-dashboard.bcs-current-step-layout-11226 .bcs-progress-card,.bcs-parent-dashboard.bcs-process-complete-11226 .bcs-progress-card{display:block!important}
+
+/* 1.12.31: nagłówek Panelu Rodzica i czysty etap podpisywania karty. */
+.bcs-parent-header-modern{overflow:hidden;border-color:rgba(249,115,22,.55);border-bottom:3px solid #f97316;background:linear-gradient(112deg,#081426 0%,#111f38 68%,#1d2b48 100%);box-shadow:0 12px 34px rgba(8,20,38,.22)}
+.bcs-parent-header-modern:before{content:'';position:absolute;right:11%;top:-54px;width:150px;height:150px;border:1px solid rgba(249,115,22,.18);border-radius:50%;pointer-events:none}.bcs-parent-header-modern .bcs-parent-logo,.bcs-parent-header-modern .bcs-parent-logo strong{color:#fff}.bcs-parent-header-modern .bcs-parent-title h2{color:#fff}.bcs-parent-header-modern .bcs-parent-title span{color:#fdba74}.bcs-parent-header-modern .bcs-secure-pill{border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.1);color:#eaf2ff}.bcs-parent-header-modern .bcs-parent-logo img{position:relative;z-index:1;filter:drop-shadow(0 2px 6px rgba(0,0,0,.24))}
+.bcs-qualification-context .bcs-parent-grid main>section:not(.bcs-status-card):not(.bcs-qualification-signing):not(.bcs-qualification-panel):not(.bcs-completed-documents-11224){display:none!important}
