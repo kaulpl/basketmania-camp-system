@@ -289,7 +289,7 @@ final class BCS_Release_089 {
         }
         if (empty($cfg['valid'])) return ['new'=>0, 'errors'=>1, 'message'=>'Niepełna konfiguracja IMAP.'];
 
-        $imap = @imap_open($cfg['mailbox'], $cfg['user'], $cfg['pass'], 0, 1);
+        $imap = BCS_Mailbox::open_imap_connection($cfg);
         if (!$imap) {
             $error = imap_last_error() ?: 'Nie można połączyć z IMAP.';
             update_option('bcs_last_imap_result', ['success'=>false, 'message'=>$error, 'time'=>BCS_Utils::now()]);
@@ -390,7 +390,7 @@ final class BCS_Release_089 {
         if (!function_exists('imap_open')) return false;
         $cfg = self::mailbox_config();
         if (empty($cfg['valid'])) return false;
-        $imap = @imap_open($cfg['mailbox'], $cfg['user'], $cfg['pass'], 0, 1);
+        $imap = BCS_Mailbox::open_imap_connection($cfg);
         if (!$imap) return false;
 
         global $wpdb;

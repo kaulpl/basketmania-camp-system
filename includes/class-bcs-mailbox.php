@@ -54,6 +54,24 @@ class BCS_Mailbox {
         ];
     }
 
+    /**
+     * Otwiera IMAP z uwierzytelnianiem hasłem zgodnym m.in. z OVH MX Plan.
+     * PHP c-client potrafi zakończyć logowanie po nieudanej próbie GSSAPI/NTLM,
+     * zamiast przejść do LOGIN/PLAIN mimo poprawnego hasła. Połączenie nadal
+     * odbywa się przez SSL/TLS skonfigurowane w nazwie skrzynki.
+     */
+    public static function open_imap_connection(array $config, int $flags = 0) {
+        if (!function_exists('imap_open')) return false;
+        return @imap_open(
+            (string)($config['mailbox'] ?? ''),
+            (string)($config['user'] ?? ''),
+            (string)($config['pass'] ?? ''),
+            $flags,
+            1,
+            ['DISABLE_AUTHENTICATOR'=>['GSSAPI','NTLM','CRAM-MD5']]
+        );
+    }
+
     public static function ensure_schedule(): void {
         $settings = self::imap_settings();
         $enabled = $settings['enabled'];
@@ -138,7 +156,7 @@ class BCS_Mailbox {
         if(!function_exists('imap_open')) { update_option('bcs_last_imap_result',['success'=>false,'message'=>'Rozszerzenie PHP IMAP nie jest dostępne.','time'=>BCS_Utils::now()]); return ['new'=>0,'errors'=>1,'message'=>'Brak rozszerzenia PHP IMAP.']; }
         if(empty($cfg['valid'])) { $message='Niepełna konfiguracja IMAP: sprawdź włączenie synchronizacji, host, login i zapisane hasło.'; update_option('bcs_last_imap_result',['success'=>false,'message'=>$message,'time'=>BCS_Utils::now()],false); return ['new'=>0,'errors'=>1,'message'=>$message]; }
         if(function_exists('imap_errors')) @imap_errors();
-        $imap=@imap_open($cfg['mailbox'],$cfg['user'],$cfg['pass'],0,1); if(!$imap){$err=imap_last_error()?:'Nie można połączyć z IMAP.';update_option('bcs_last_imap_result',['success'=>false,'message'=>$err,'time'=>BCS_Utils::now()]);return ['new'=>0,'errors'=>1,'message'=>$err];}
+        $imap=self::open_imap_connection($cfg); if(!$imap){$err=imap_last_error()?:'Nie można połączyć z IMAP.';update_option('bcs_last_imap_result',['success'=>false,'message'=>$err,'time'=>BCS_Utils::now()]);return ['new'=>0,'errors'=>1,'message'=>$err];}
         $uids=imap_search($imap,'ALL',SE_UID)?:[]; rsort($uids); $uids=array_slice($uids,0,200); global $wpdb;
         foreach(array_reverse($uids) as $uid){
             $exists=(int)$wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM ".BCS_DB::table('mail_messages')." WHERE direction='inbound' AND mailbox_uid=%s",(string)$uid)); if($exists)continue;
@@ -160,10 +178,10 @@ class BCS_Mailbox {
             $result=['success'=>false,'message'=>'Konfiguracja IMAP jest niepełna. Sprawdź włączenie synchronizacji, host, login i zapisane hasło.','time'=>BCS_Utils::now()];
         } else {
             if (function_exists('imap_errors')) @imap_errors();
-            $stream=@imap_open($cfg['mailbox'],$cfg['user'],$cfg['pass'],OP_HALFOPEN,1);
+            $stream=self::open_imap_connection($cfg,OP_HALFOPEN);
             if ($stream) {
                 imap_close($stream);
-                $result=['success'=>true,'message'=>'Połączenie z serwerem IMAP działa poprawnie.','time'=>BCS_Utils::now()];
+                $result=['success'=>true,'message'=>'Połączenie z serwerem IMAP działa poprawnie (LOGIN/PLAIN; wyłączono niezgodne GSSAPI, NTLM i CRAM-MD5).','time'=>BCS_Utils::now()];
             } else {
                 $error=imap_last_error() ?: 'Serwer odrzucił połączenie bez dodatkowego opisu.';
                 $result=['success'=>false,'message'=>'Nie udało się połączyć z IMAP: '.$error,'time'=>BCS_Utils::now()];
