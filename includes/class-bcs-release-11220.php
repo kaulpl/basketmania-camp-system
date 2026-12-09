@@ -125,13 +125,14 @@ final class BCS_Release_11220 {
         $token=sanitize_text_field(wp_unslash($_GET['token']??''));
         $qualificationId=absint($_GET['qualification']??0);
         if($token===''&&!$qualificationId)return;
+        if($qualificationId){try{$context=BCS_Qualification::portal_context();if((int)$context['id']!==$qualificationId)return;}catch(Throwable $e){return;}}
         global $wpdb;
         $r=$qualificationId
             ?$wpdb->get_row($wpdb->prepare('SELECT r.id,r.public_token,r.agreement_status,(SELECT i.id FROM '.BCS_DB::table('invoices').' i WHERE i.registration_id=r.id ORDER BY i.id DESC LIMIT 1) invoice_id FROM '.BCS_DB::table('registrations').' r WHERE r.id=%d',$qualificationId))
             :$wpdb->get_row($wpdb->prepare('SELECT r.id,r.public_token,r.agreement_status,(SELECT i.id FROM '.BCS_DB::table('invoices').' i WHERE i.registration_id=r.id ORDER BY i.id DESC LIMIT 1) invoice_id FROM '.BCS_DB::table('registrations').' r WHERE r.public_token=%s',$token));
         if(!$r||$r->agreement_status!=='accepted')return;
         $card=BCS_Qualification::card((int)$r->id);
-        if(!$card||BCS_Qualification::stage($card)!=='card_signed'||empty($r->invoice_id))return;
+        if(!$card||!BCS_Qualification::invoice_signatures_complete((int)$r->id)||empty($r->invoice_id))return;
         $agreement=BCS_Document_Engine::download_url((int)$r->id,'agreement_signed');
         $qualification=BCS_Document_Engine::download_url((int)$r->id,'qualification');
         $invoice=BCS_Document_Engine::download_url((int)$r->id,'invoice');
@@ -140,9 +141,10 @@ final class BCS_Release_11220 {
 
     public static function current_step_layout(): void {
         $token=sanitize_text_field(wp_unslash($_GET['token']??''));$qualificationId=absint($_GET['qualification']??0);if($token===''&&!$qualificationId)return;
+        if($qualificationId){try{$context=BCS_Qualification::portal_context();if((int)$context['id']!==$qualificationId)return;}catch(Throwable $e){return;}}
         global $wpdb;$fields='id,status,agreement_status,paid_amount,total_amount,billing_source,billing_initialized_at,billing_parent_confirmed_at,(SELECT i.id FROM '.BCS_DB::table('invoices').' i WHERE i.registration_id=r.id ORDER BY i.id DESC LIMIT 1) invoice_id';
         $r=$qualificationId?$wpdb->get_row($wpdb->prepare('SELECT '.$fields.' FROM '.BCS_DB::table('registrations').' r WHERE id=%d',$qualificationId)):$wpdb->get_row($wpdb->prepare('SELECT '.$fields.' FROM '.BCS_DB::table('registrations').' r WHERE public_token=%s',$token));if(!$r)return;
-        $agreementAccepted=$r->agreement_status==='accepted';$paid=$agreementAccepted&&(float)$r->total_amount>0&&(float)$r->paid_amount>=(float)$r->total_amount;$card=BCS_Qualification::card((int)$r->id);$cardSigned=$card&&BCS_Qualification::stage($card)==='card_signed';$complete=$paid&&$cardSigned&&!empty($r->invoice_id);
+        $agreementAccepted=$r->agreement_status==='accepted';$paid=$agreementAccepted&&(float)$r->total_amount>0&&(float)$r->paid_amount>=(float)$r->total_amount;$card=BCS_Qualification::card((int)$r->id);$cardSigned=$card&&BCS_Qualification::invoice_signatures_complete((int)$r->id);$complete=$paid&&$cardSigned&&!empty($r->invoice_id);
         $billingSubmitted=(string)($r->billing_source??'')==='parent_after_payment'&&!empty($r->billing_initialized_at);
         $step=!$agreementAccepted?'agreement':(!$paid?'payment':(!$billingSubmitted||empty($r->billing_parent_confirmed_at)?'billing':'qualification'));
         $refresh=$qualificationId&&$step==='qualification'&&!$complete&&in_array((string)$r->status,['card_parents','card_organizer'],true);

@@ -23,16 +23,23 @@ class BCS_Documents {
 
     public static function document_token(int $id, string $document): string {
         $document = sanitize_key($document);
-        return hash_hmac('sha256', $id.'|'.$document, wp_salt('auth'));
+        global $wpdb;
+        $registration_token=(string)$wpdb->get_var($wpdb->prepare('SELECT public_token FROM '.BCS_DB::table('registrations').' WHERE id=%d',$id));
+        return hash_hmac('sha256', $id.'|'.$registration_token.'|'.$document, wp_salt('auth'));
     }
 
     public static function download_url(int $id, string $document, string $token=''): string {
         $document = sanitize_key($document);
+        if($token===''){
+            global $wpdb;
+            $token=(string)$wpdb->get_var($wpdb->prepare('SELECT public_token FROM '.BCS_DB::table('registrations').' WHERE id=%d',$id));
+        }
         $args = [
             'bcs_document'=>1,
             'registration'=>$id,
             'document'=>$document,
             'token'=>self::document_token($id, $document),
+            'access_token'=>$token,
         ];
         return add_query_arg($args, home_url('/'));
     }
@@ -60,8 +67,9 @@ class BCS_Documents {
     }
 
     private static function authorized(object $r, string $document, string $token): bool {
-        if ($token === '') return false;
-        return hash_equals(self::document_token((int)$r->id, $document), $token);
+        $access=sanitize_text_field(wp_unslash($_GET['access_token']??''));
+        if ($token === '' || $access==='' || empty($r->public_token)) return false;
+        return hash_equals((string)$r->public_token,$access) && hash_equals(self::document_token((int)$r->id, $document), $token);
     }
 
     private static function dir(int $id): string {
@@ -80,9 +88,9 @@ class BCS_Documents {
         if (!$r) return '';
         $body = self::data_table($r);
         return self::pdf_or_error(
-            self::html_document('Formularz zgłoszeniowy', $body),
-            self::dir($id).'/01-formularz-zgloszeniowy.pdf',
-            'Formularz zgłoszeniowy'
+            self::html_document('Formularz zgłoszeniowy – zgłoszenie nr '.$id, $body),
+            self::dir($id).'/'.$id.'_01-formularz-zgloszeniowy.pdf',
+            'Formularz zgłoszeniowy – zgłoszenie nr '.$id
         );
     }
 
@@ -135,9 +143,9 @@ class BCS_Documents {
             );
         }
 
-        $name = '02-'.self::clean_name(strtolower(str_replace(' ', '-', $label))).'.pdf';
+        $name = $id.'_02-'.self::clean_name(strtolower(str_replace(' ', '-', $label))).'.pdf';
         return self::pdf_or_error(
-            self::html_document($label.' '.$r->agreement_number, $html),
+            self::html_document($label.' '.$r->agreement_number.' – zgłoszenie nr '.$id, '<p class="small"><strong>Zgłoszenie nr '.$id.'</strong></p>'.$html),
             self::dir($id).'/'.$name,
             $label
         );
@@ -149,8 +157,8 @@ class BCS_Documents {
         if ($html === '') return '';
         return self::pdf_or_error(
             $html,
-            self::dir($id).'/04-karta-kwalifikacyjna-podpisana.pdf',
-            'Karta kwalifikacyjna',
+            self::dir($id).'/'.$id.'_04-karta-kwalifikacyjna-podpisana.pdf',
+            'Karta kwalifikacyjna – zgłoszenie nr '.$id,
             true
         );
     }
@@ -289,7 +297,7 @@ class BCS_Documents {
         if ($legacy_phone!=='' && $legacy_phone!==$second_phone && $legacy_phone!==trim((string)$r->parent_phone)) {
             $sections['Rodzic / opiekun prawny 1']['Dodatkowy numer telefonu']=$legacy_phone;
         }
-        $html='<section class="bcs-personal-form"><style>.bcs-personal-form{font-family:"DejaVu Sans",Arial,sans-serif;color:#172033}.bcs-personal-form>h1{margin:0 0 14px;padding:10px 12px;background:#172033;color:#fff;border-top:3px solid #f97316;font-size:17pt}.bcs-personal-form h2{margin:18px 0 7px;padding:7px 10px;background:#172033;color:#fff;border-top:2px solid #f97316;font-size:12pt}.bcs-personal-form table{width:100%;border-collapse:collapse;margin:0 0 12px;page-break-inside:auto}.bcs-personal-form tr{page-break-inside:avoid}.bcs-personal-form th,.bcs-personal-form td{border:1px solid #d9dee8;padding:7px 9px;vertical-align:top;font-size:9.5pt;line-height:1.35}.bcs-personal-form th{width:38%;background:#f3f5f8;color:#172033;font-weight:700}.bcs-personal-form td{background:#fff}</style><h1>Formularz obozowy</h1>';
+        $html='<section class="bcs-personal-form"><style>.bcs-personal-form{font-family:"DejaVu Sans",Arial,sans-serif;color:#172033}.bcs-personal-form>h1{margin:0 0 14px;padding:10px 12px;background:#172033;color:#fff;border-top:3px solid #f97316;font-size:17pt}.bcs-personal-form h2{margin:18px 0 7px;padding:7px 10px;background:#172033;color:#fff;border-top:2px solid #f97316;font-size:12pt}.bcs-personal-form table{width:100%;border-collapse:collapse;margin:0 0 12px;page-break-inside:auto}.bcs-personal-form tr{page-break-inside:avoid}.bcs-personal-form th,.bcs-personal-form td{border:1px solid #d9dee8;padding:7px 9px;vertical-align:top;font-size:9.5pt;line-height:1.35}.bcs-personal-form th{width:38%;background:#f3f5f8;color:#172033;font-weight:700}.bcs-personal-form td{background:#fff}</style><h1>Formularz obozowy</h1><p><strong>Zgłoszenie nr '.(int)$r->id.'</strong></p>';
         foreach($sections as $title=>$rows){$html.='<h2>'.esc_html($title).'</h2><table>';foreach($rows as $label=>$value){$value=trim((string)$value);$html.='<tr><th>'.esc_html($label).'</th><td>'.nl2br(esc_html($value!==''?$value:'—')).'</td></tr>';}$html.='</table>';}
         return $html.'</section>';
     }
@@ -380,13 +388,14 @@ class BCS_Documents {
             'file'=>basename($path),
             'ip'=>BCS_Utils::client_ip(),
         ], $id, (int)$r->agreement_id);
-        self::stream($path);
+        $downloadName=self::clean_name($id.'_'.$type.'_'.basename($path));
+        self::stream($path,$downloadName);
     }
 
-    private static function stream(string $path): void {
+    private static function stream(string $path,string $filename=''): void {
         nocache_headers();
         header('Content-Type: application/pdf');
-        header('Content-Disposition: attachment; filename="'.basename($path).'"');
+        header('Content-Disposition: attachment; filename="'.($filename!==''?$filename:basename($path)).'"');
         header('Content-Length: '.filesize($path));
         readfile($path);
         exit;

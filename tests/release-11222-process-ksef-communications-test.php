@@ -10,7 +10,7 @@ $front=file_get_contents($root.'/includes/class-bcs-frontend.php');
 $css=file_get_contents($root.'/assets/css/front.css');
 $ksef=file_get_contents($root.'/includes/class-bcs-release-076.php');
 $communications=file_get_contents($root.'/includes/class-bcs-communications.php');
-$check(str_contains($plugin,'Version: 1.12.35')&&str_contains($plugin,"BCS_VERSION', '1.12.35'"),'Wersja wtyczki musi wynosić 1.12.35.');
+$check(str_contains($plugin,'Version: 1.12.36')&&str_contains($plugin,"BCS_VERSION', '1.12.36'"),'Wersja wtyczki musi wynosić 1.12.36.');
 $check(!str_contains($qualification,'Karta będzie dostępna po zaksięgowaniu pełnej wpłaty.'),'Panel rodzica nie może pokazywać nieaktualnego modułu oczekiwania na kartę.');
 $check(str_contains($release,'BCS_KSeF_Invoice_Flow::generate_and_submit')&&str_contains($release,'billing_ksef_description'),'Potwierdzenie danych faktury musi uruchamiać KSeF i zachować opis.');
 $check(str_contains($release,'notify_full_payment')&&str_contains($release,'BCS_Mailer::send((string)$r->parent_email'),'Informacja po pełnej wpłacie ma trafić do głównego rodzica.');

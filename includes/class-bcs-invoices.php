@@ -178,10 +178,10 @@ class BCS_Invoices {
             '{{NET_AMOUNT}}'=>$money($net),'{{VAT_LABEL}}'=>$vat_rate>0?esc_html($vat_rate.'% / '.$money($vat)):'zw.','{{GROSS_AMOUNT}}'=>$money($gross),'{{AMOUNT_DUE}}'=>'0,00 PLN',
             '{{BANK_ACCOUNT}}'=>esc_html($r->bank_account),'{{PAYMENT_METHOD}}'=>'przelew','{{EXEMPTION_NOTE}}'=>(!$vat_rate&&!empty($settings['invoice_exemption_basis']))?'<div class="invoice-note">Podstawa zwolnienia: '.esc_html($settings['invoice_exemption_basis']).'</div>':'',
         ];
-        $body=BCS_Template_Engine::render(BCS_Template_Engine::get('documents','invoice'),$vars);
-        $html=BCS_Document_Engine::html_document('Faktura '.$number,$body);
+        $body='<p class="small"><strong>Zgłoszenie nr '.$registration_id.'</strong></p>'.BCS_Template_Engine::render(BCS_Template_Engine::get('documents','invoice'),$vars);
+        $html=BCS_Document_Engine::html_document('Faktura '.$number.' – zgłoszenie nr '.$registration_id,$body);
         $dir=BCS_Document_Engine::uploads_dir().'/registration-'.$registration_id;if(!is_dir($dir))wp_mkdir_p($dir);
-        $base='03-faktura-'.sanitize_file_name(str_replace('/','-',$number));$pdf=$dir.'/'.$base.'.pdf';$html_path=$dir.'/'.$base.'.html';
+        $base=$registration_id.'_03-faktura-'.sanitize_file_name(str_replace('/','-',$number));$pdf=$dir.'/'.$base.'.pdf';$html_path=$dir.'/'.$base.'.html';
         $path=BCS_PDF::generate($html,$pdf,'Faktura '.$number)?$pdf:$html_path;if($path===$html_path)file_put_contents($path,$html);
         $snapshotForDb=$buyer;unset($snapshotForDb['errors']);
         $inserted=$wpdb->insert(BCS_DB::table('invoices'),['registration_id'=>$registration_id,'organizer_id'=>$r->organizer_id,'invoice_number'=>$number,'issue_date'=>BCS_Utils::today('Y-m-d'),'gross_amount'=>$gross,'net_amount'=>$net,'vat_amount'=>$vat,'vat_rate'=>$vat_rate,'status'=>'generated','file_path'=>$path,'ksef_status'=>'not_sent','buyer_snapshot'=>wp_json_encode($snapshotForDb,JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES),'created_at'=>BCS_Utils::now()]);

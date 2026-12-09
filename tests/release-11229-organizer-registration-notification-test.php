@@ -12,7 +12,7 @@ $check = static function (bool $condition, string $message) use (&$failed): void
     if (!$condition) $failed = true;
 };
 
-$check(str_contains($plugin, 'Version: 1.12.35') && str_contains($plugin, "BCS_VERSION', '1.12.35'"), 'Wersja 1.12.35 jest spójna.');
+$check(str_contains($plugin, 'Version: 1.12.36') && str_contains($plugin, "BCS_VERSION', '1.12.36'"), 'Wersja 1.12.36 jest spójna.');
 $check(str_contains($communications, "'organizer_new_registration' => [") && str_contains($communications, 'Nowy zapisany uczestnik'), 'Powiadomienie Organizatora ma edytowalny szablon.');
 $check(str_contains($communications, 'o.email organizer_email') && str_contains($communications, 'o.phone organizer_phone'), 'Dane kontaktowe są pobierane od Organizatora przypisanego do turnusu.');
 $check(str_contains($communications, 'BCS_Mailer::send($email') && str_contains($communications, 'BCS_SMS::send($phone'), 'Powiadomienie używa kanałów e-mail i SMS.');
