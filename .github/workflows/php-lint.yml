@@ -68,6 +68,8 @@ jobs:
         run: php tests/release-11230-post-payment-workflow-test.php
       - name: Release 1.12.31 qualification panel and refresh test
         run: php tests/release-11231-qualification-panel-refresh-test.php
+      - name: Release 1.12.32 mail connections test
+        run: php tests/release-11232-mail-connections-test.php
       - name: Deposit and final payment regression tests
         run: php tests/deposit-payments-test.php
       - name: Deposit JavaScript syntax
