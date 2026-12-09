@@ -9,7 +9,7 @@ $r038=file_get_contents($root.'/includes/class-bcs-release-038.php');
 $r050=file_get_contents($root.'/includes/class-bcs-release-050.php');
 $r051=file_get_contents($root.'/includes/class-bcs-release-051.php');
 $r052=file_get_contents($root.'/includes/class-bcs-release-052.php');
-$check(str_contains($plugin,'Version: 1.12.27')&&str_contains($plugin,"BCS_VERSION', '1.12.27'"),'Wersja 1.12.27 musi być spójna.');
+$check(str_contains($plugin,'Version: 1.12.28')&&str_contains($plugin,"BCS_VERSION', '1.12.28'"),'Wersja 1.12.28 musi być spójna.');
 $check(str_contains($invoices,'additional_description_from_registration')&&str_contains($invoices,"billing_ksef_description??''")&&str_contains($invoices,"invoice_ksef_description??''"),'PDF i KSeF muszą korzystać z jednego kanonicznego opisu rodzica.');
 $check(str_contains($invoices,"'{{INVOICE_NOTES}}'=>nl2br(esc_html(self::additional_description_from_registration(\$r)))"),'PDF faktury musi wpisywać opis rodzica w polu Uwagi.');
 $check(str_contains($ksef,'BCS_Invoices::additional_description_from_registration($row)')&&str_contains($ksef,"'DodatkowyOpis'")&&str_contains($ksef,"'Wartosc',\$description"),'XML KSeF musi wpisywać ten sam opis do DodatkowyOpis.');

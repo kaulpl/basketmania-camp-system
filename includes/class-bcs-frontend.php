@@ -4,6 +4,8 @@ if (!defined('ABSPATH')) exit;
 class BCS_Frontend {
     public static function init(): void {
         add_shortcode('basketmania_signup', [__CLASS__, 'signup_shortcode']);
+        add_shortcode('FORMULARZ-ZAPISY-CAMP', [__CLASS__, 'embedded_signup_shortcode']);
+        add_shortcode('formularz-zapisy-camp', [__CLASS__, 'embedded_signup_shortcode']);
         add_shortcode('basketmania_portal', [__CLASS__, 'portal_shortcode']);
         add_action('wp_enqueue_scripts', [__CLASS__, 'assets']);
         add_action('admin_post_nopriv_bcs_signup', [__CLASS__, 'handle_signup']);
@@ -40,6 +42,10 @@ class BCS_Frontend {
     private static function portal_url(string $token): string {
         $page=get_page_by_path('panel-rodzica');
         return add_query_arg('token',$token,$page?get_permalink($page):home_url('/panel-rodzica/'));
+    }
+    /** Publiczny alias do osadzania pierwszego kroku zapisów na dowolnej podstronie. */
+    public static function embedded_signup_shortcode(): string {
+        return do_shortcode('[basketmania_signup]');
     }
     public static function signup_shortcode(): string {
         global $wpdb; wp_enqueue_style('bcs-front');
