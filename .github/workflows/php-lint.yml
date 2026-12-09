@@ -80,6 +80,8 @@ jobs:
         run: php tests/release-11236-qualification-completion-security-test.php
       - name: Release 1.12.37 background status and unique KSeF test
         run: php tests/release-11237-background-status-unique-ksef-test.php
+      - name: Release 1.12.38 document names and invoice form test
+        run: php tests/release-11238-document-names-invoice-form-test.php
       - name: Deposit and final payment regression tests
         run: php tests/deposit-payments-test.php
       - name: Deposit JavaScript syntax
