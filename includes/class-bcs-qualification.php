@@ -115,13 +115,20 @@ final class BCS_Qualification {
     }
 
     public static function stage(array $card): string {
-        foreach ($card['signers'] as $role=>$signer) if ($role!=='organizer' && empty($signer['signed_at'])) return 'card_parents';
-        return empty($card['signers']['organizer']['signed_at'])?'card_organizer':'card_signed';
+        $requiredParents=!empty($card['sole_guardian'])?['parent']:['parent','second_parent'];
+        foreach($requiredParents as $role){
+            $signer=$card['signers'][$role]??[];
+            if(empty($signer['signed_at'])||empty($signer['document_hash'])||empty($card['hash'])||!hash_equals((string)$card['hash'],(string)$signer['document_hash']))return 'card_parents';
+        }
+        $organizer=$card['signers']['organizer']??[];
+        if(empty($organizer['signed_at'])||empty($organizer['document_hash'])||!hash_equals((string)($card['hash']??''),(string)$organizer['document_hash']))return 'card_organizer';
+        return 'card_signed';
     }
 
     public static function invoice_signatures_complete(int $id): bool {
         $card=self::card($id);
         if (!$card || empty($card['html']) || empty($card['hash']) || !hash_equals($card['hash'],hash('sha256',$card['html']))) return false;
+        if(isset($card['registration_id'])&&(int)$card['registration_id']!==$id)return false;
         $required=!empty($card['sole_guardian'])?['parent','organizer']:['parent','second_parent','organizer'];
         foreach ($required as $role) {
             $signer=$card['signers'][$role]??[];
@@ -152,10 +159,10 @@ final class BCS_Qualification {
                 }
                 if (strlen(preg_replace('/\D/','',(string)$r->organizer_phone))<9) throw new RuntimeException('Uzupełnij telefon organizatora przed wysłaniem karty.');
                 $signers['organizer']=['name'=>trim((string)$r->organizer_representative)?:$r->organizer_name,'email'=>$r->organizer_email,'phone'=>BCS_Utils::normalize_phone((string)$r->organizer_phone)];
-                $html=self::render_body($r,$parents);
+                $html='<p class="bcs-registration-number"><strong>Zgłoszenie nr '.(int)$id.'</strong></p>'.self::render_body($r,$parents);
                 // Store a full PDF layout, including organizer footer and logo, as the signed snapshot.
                 $html=self::prepare_html($html,$id);
-                $card=['html'=>$html,'hash'=>hash('sha256',$html),'created_at'=>BCS_Utils::now(),'sole_guardian'=>$parents['sole_guardian'],'signers'=>$signers];
+                $card=['registration_id'=>$id,'html'=>$html,'hash'=>hash('sha256',$html),'created_at'=>BCS_Utils::now(),'sole_guardian'=>$parents['sole_guardian'],'signers'=>$signers];
                 self::save($id,$card);
                 BCS_Utils::log('qualification_created',['hash'=>$card['hash'],'parents'=>count($signers)-1],$id);
             }
@@ -267,7 +274,7 @@ final class BCS_Qualification {
                 wp_send_json_success(['nonce'=>wp_create_nonce('bcs_card_'.$id.'_'.$role.'_'.$card['hash']),'hash'=>$card['hash'],'document_url'=>self::url($id,$role,$token,'document'),'phone'=>BCS_Utils::mask_phone($card['signers'][$role]['phone']),'name'=>$card['signers'][$role]['name'],'declaration'=>self::DECLARATION,'expires'=>$card['signers'][$role]['challenge']['expires']??0]);
             }
             if ($role==='organizer' && in_array($op,['send','sign'],true) && ($_POST['response']??'')==='json') wp_send_json_success(['message'=>$message,'signed'=>!empty($card['signers'][$role]['signed_at']),'expires'=>$card['signers'][$role]['challenge']['expires']??0]);
-            if ($op==='download') { self::download($card);exit; }
+            if ($op==='download') { self::download($id,$card);exit; }
             if ($op==='document') {
                 header('Content-Type: text/html; charset=UTF-8');
                 echo str_replace('</head>','<meta name="bcs-card-reviewed" content="'.esc_attr($card['hash']).'"><style>'.BCS_Agreement_PDF_V2::preview_css().'</style></head>',self::final_html($card));exit;
@@ -312,7 +319,7 @@ final class BCS_Qualification {
         if ($role==='parent' && empty($card['sole_guardian']) && !empty($card['signers']['second_parent']) && empty($card['signers']['second_parent']['signed_at']) && empty($card['signers']['second_parent']['mail_sent_at'])) self::invite($id,$card,'second_parent');
         self::sync_status($id,$card);
         BCS_Utils::log('qualification_signed',['role'=>$role,'hash'=>$card['hash'],'sms_message_id'=>$s['sms_message_id'],'stage'=>self::stage($card)],$id);
-        if (self::stage($card)==='card_signed' && class_exists('BCS_Communication_Engine')) {
+        if (self::invoice_signatures_complete($id) && class_exists('BCS_Communication_Engine')) {
             $notificationKey='bcs_registration_completed_'.$id;
             if (add_option($notificationKey,BCS_Utils::now(),'','no')) {
                 $sent=BCS_Communication_Engine::send_to_registration($id,'registration_completed','email');
@@ -348,20 +355,20 @@ final class BCS_Qualification {
 
     public static function signed_document_html(int $id,string $following=''): string {
         $card=self::card($id);
-        if (!$card || self::stage($card)!=='card_signed') return '';
+        if (!$card || !self::invoice_signatures_complete($id)) return '';
         if (!hash_equals((string)$card['hash'],hash('sha256',(string)$card['html']))) return '';
         $html=self::final_html($card);
         if ($following!=='') $html=preg_replace_callback('~</body>~i',static fn():string=>$following.'</body>',$html,1) ?: '';
         return $html;
     }
 
-    private static function download(array $card): void {
-        if (self::stage($card)!=='card_signed') throw new RuntimeException('PDF podpisanej karty będzie dostępny po wszystkich podpisach.');
+    private static function download(int $id,array $card): void {
+        if (!self::invoice_signatures_complete($id)) throw new RuntimeException('PDF podpisanej karty będzie dostępny po wszystkich podpisach.');
         if (!hash_equals($card['hash'],hash('sha256',$card['html']))) throw new RuntimeException('Nieprawidłowy skrót dokumentu.');
         if (!BCS_PDF::available()) throw new RuntimeException('Generator PDF jest niedostępny.');
         $dompdf=new \Dompdf\Dompdf(['isRemoteEnabled'=>false,'isPhpEnabled'=>false,'defaultFont'=>'DejaVu Sans']);
         $dompdf->loadHtml(self::final_html($card),'UTF-8');$dompdf->setPaper('A4');$dompdf->render();
-        header('Content-Type: application/pdf');header('Content-Disposition: attachment; filename="karta-kwalifikacyjna-podpisana.pdf"');header('X-Content-Type-Options: nosniff');echo $dompdf->output();
+        header('Content-Type: application/pdf');header('Content-Disposition: attachment; filename="'.(int)$id.'_karta-kwalifikacyjna-podpisana.pdf"');header('X-Content-Type-Options: nosniff');echo $dompdf->output();
     }
 
     private static function page(int $id,array $card,string $role,string $token,string $message): void {

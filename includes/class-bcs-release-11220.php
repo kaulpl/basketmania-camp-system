@@ -125,24 +125,26 @@ final class BCS_Release_11220 {
         $token=sanitize_text_field(wp_unslash($_GET['token']??''));
         $qualificationId=absint($_GET['qualification']??0);
         if($token===''&&!$qualificationId)return;
+        if($qualificationId){try{$context=BCS_Qualification::portal_context();if((int)$context['id']!==$qualificationId)return;}catch(Throwable $e){return;}}
         global $wpdb;
         $r=$qualificationId
             ?$wpdb->get_row($wpdb->prepare('SELECT r.id,r.public_token,r.agreement_status,(SELECT i.id FROM '.BCS_DB::table('invoices').' i WHERE i.registration_id=r.id ORDER BY i.id DESC LIMIT 1) invoice_id FROM '.BCS_DB::table('registrations').' r WHERE r.id=%d',$qualificationId))
             :$wpdb->get_row($wpdb->prepare('SELECT r.id,r.public_token,r.agreement_status,(SELECT i.id FROM '.BCS_DB::table('invoices').' i WHERE i.registration_id=r.id ORDER BY i.id DESC LIMIT 1) invoice_id FROM '.BCS_DB::table('registrations').' r WHERE r.public_token=%s',$token));
         if(!$r||$r->agreement_status!=='accepted')return;
         $card=BCS_Qualification::card((int)$r->id);
-        if(!$card||BCS_Qualification::stage($card)!=='card_signed'||empty($r->invoice_id))return;
-        $agreement=BCS_Document_Engine::download_url((int)$r->id,'agreement_signed');
-        $qualification=BCS_Document_Engine::download_url((int)$r->id,'qualification');
-        $invoice=BCS_Document_Engine::download_url((int)$r->id,'invoice');
+        if(!$card||!BCS_Qualification::invoice_signatures_complete((int)$r->id)||empty($r->invoice_id))return;
+        $agreement=BCS_Document_Engine::download_url((int)$r->id,'agreement_signed',(string)$r->public_token);
+        $qualification=BCS_Document_Engine::download_url((int)$r->id,'qualification',(string)$r->public_token);
+        $invoice=BCS_Document_Engine::download_url((int)$r->id,'invoice',(string)$r->public_token);
         ob_start();?><section class="bcs-card bcs-completed-documents-11224"><span class="bcs-section-kicker">Proces zakończony</span><h2>Rejestracja zakończona pomyślnie</h2><p>Cały proces rejestracji na obóz przebiegł pomyślnie! Dziękujemy, że jesteś z nami i nie możemy się doczekać spotkania na tegorocznym Campie. Przed obozem otrzymacie Państwo komplet informacji organizacyjnych, który pomoże odpowiednio przygotować się na nasz obóz.</p><h3>Do pobrania</h3><div class="bcs-parent-actions"><a class="bcs-button bcs-secondary" href="<?php echo esc_url($agreement);?>">Podpisana umowa PDF</a><a class="bcs-button bcs-secondary" href="<?php echo esc_url($qualification);?>">Karta kwalifikacyjna PDF</a><a class="bcs-button bcs-secondary" href="<?php echo esc_url($invoice);?>">Faktura PDF</a></div></section><script>(function(){const section=document.querySelector('.bcs-completed-documents-11224'),main=document.querySelector('.bcs-parent-grid main'),dashboard=document.querySelector('.bcs-parent-dashboard');if(!section||!main)return;main.append(section);main.classList.add('bcs-process-complete-11226');dashboard?.classList.add('bcs-process-complete-11226');main.querySelectorAll(':scope>section:not(.bcs-completed-documents-11224)').forEach(item=>item.remove())})();</script><?php echo ob_get_clean();
     }
 
     public static function current_step_layout(): void {
         $token=sanitize_text_field(wp_unslash($_GET['token']??''));$qualificationId=absint($_GET['qualification']??0);if($token===''&&!$qualificationId)return;
+        if($qualificationId){try{$context=BCS_Qualification::portal_context();if((int)$context['id']!==$qualificationId)return;}catch(Throwable $e){return;}}
         global $wpdb;$fields='id,status,agreement_status,paid_amount,total_amount,billing_source,billing_initialized_at,billing_parent_confirmed_at,(SELECT i.id FROM '.BCS_DB::table('invoices').' i WHERE i.registration_id=r.id ORDER BY i.id DESC LIMIT 1) invoice_id';
         $r=$qualificationId?$wpdb->get_row($wpdb->prepare('SELECT '.$fields.' FROM '.BCS_DB::table('registrations').' r WHERE id=%d',$qualificationId)):$wpdb->get_row($wpdb->prepare('SELECT '.$fields.' FROM '.BCS_DB::table('registrations').' r WHERE public_token=%s',$token));if(!$r)return;
-        $agreementAccepted=$r->agreement_status==='accepted';$paid=$agreementAccepted&&(float)$r->total_amount>0&&(float)$r->paid_amount>=(float)$r->total_amount;$card=BCS_Qualification::card((int)$r->id);$cardSigned=$card&&BCS_Qualification::stage($card)==='card_signed';$complete=$paid&&$cardSigned&&!empty($r->invoice_id);
+        $agreementAccepted=$r->agreement_status==='accepted';$paid=$agreementAccepted&&(float)$r->total_amount>0&&(float)$r->paid_amount>=(float)$r->total_amount;$card=BCS_Qualification::card((int)$r->id);$cardSigned=$card&&BCS_Qualification::invoice_signatures_complete((int)$r->id);$complete=$paid&&$cardSigned&&!empty($r->invoice_id);
         $billingSubmitted=(string)($r->billing_source??'')==='parent_after_payment'&&!empty($r->billing_initialized_at);
         $step=!$agreementAccepted?'agreement':(!$paid?'payment':(!$billingSubmitted||empty($r->billing_parent_confirmed_at)?'billing':'qualification'));
         $refresh=$qualificationId&&$step==='qualification'&&!$complete&&in_array((string)$r->status,['card_parents','card_organizer'],true);
