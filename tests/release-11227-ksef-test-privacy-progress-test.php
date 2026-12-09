@@ -7,7 +7,7 @@ $invoices=(string)file_get_contents($root.'/includes/class-bcs-invoices.php');
 $guard=(string)file_get_contents($root.'/includes/class-bcs-release-082.php');
 $css=(string)file_get_contents($root.'/assets/css/front.css');
 require_once $root.'/includes/class-bcs-invoices.php';
-$check(str_contains($plugin,'Version: 1.12.36')&&str_contains($plugin,"BCS_VERSION', '1.12.36'"),'Wersja 1.12.36 musi być spójna.');
+$check(str_contains($plugin,'Version: 1.12.37')&&str_contains($plugin,"BCS_VERSION', '1.12.37'"),'Wersja 1.12.37 musi być spójna.');
 $check(str_contains($fa3,'$anonymize = $test;'),'Środowisko TEST musi bezwarunkowo anonimizować dane opisowe.');
 $check(str_contains($fa3,"\$row->ksef_context_nip ?: \$row->organizer_nip")&&str_contains($fa3,'$row->ksef_address_l1 ?: $row->organizer_address'),'FA(3) musi korzystać z ustawień KSeF Organizatora.');
 $check(str_contains($invoices,"\$source = 'billing_form'")&&str_contains($invoices,"\$company = (string)(\$r->billing_type ?? '') === 'company'")&&str_contains($invoices,"\$r->billing_nip"),'PDF i KSeF muszą rozróżniać potwierdzoną fakturę imienną oraz firmową z NIP-em.');
@@ -17,7 +17,7 @@ $check($company['source']==='billing_form'&&$company['nip']==='1234563218'&&$com
 $check($individual['source']==='billing_form'&&$individual['nip']===''&&$individual['errors']===[],'Faktura imienna nie może przenosić NIP-u firmy.');
 $check(str_contains($fa3,"\$buyer['nip'] = \$buyerHadNip ? '1111111111' : ''")&&str_contains($fa3,'original_nip_provided'),'Testowy XML ma ukrywać NIP nabywcy, zachowując informację o jego podaniu.');
 $check(str_contains($guard,"\$company = \$buyer['nip'] === '1111111111'")&&str_contains($guard,"Nabywca Testowy – podano NIP"),'Twarda kontrola wysyłki musi dopuszczać wyłącznie oznaczony testowy wariant firmy.');
-$check(str_contains($fa3,"? 'TEST' : (string)\$row->invoice_number"),'Numer faktury w środowisku TEST musi mieć wartość TEST.');
+$check(str_contains($fa3,"'TEST-Z'.(int)\$row->registration_id.'-F'.(int)\$row->id"),'Numer faktury w środowisku TEST musi być anonimowy i unikalny.');
 $check(str_contains($fa3,'Dodatkowe informacje podane przez nabywcę – DANE TESTOWE'),'Uwagi nabywcy muszą być anonimizowane z zachowaniem informacji o ich podaniu.');
 $check(str_contains($css,'.bcs-parent-dashboard.bcs-current-step-layout-11226 .bcs-progress-card')&&str_contains($css,'display:block!important'),'Panel Rodzica musi zawsze pokazywać postęp i status etapów.');
 if($failures){fwrite(STDERR,"Release 1.12.27 KSeF TEST privacy/progress test FAILED:\n- ".implode("\n- ",$failures)."\n");exit(1);}echo "Release 1.12.27 KSeF TEST privacy/progress checks passed.\n";

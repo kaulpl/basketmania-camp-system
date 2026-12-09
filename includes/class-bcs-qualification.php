@@ -265,10 +265,13 @@ final class BCS_Qualification {
                 } elseif ($op==='document' || ($op==='view' && $role==='organizer')) {
                     if (empty($card['signers'][$role]['reviewed_hash']) && empty($card['signers'][$role]['signed_at'])) $card['signers'][$role]['opened_at']=BCS_Utils::now();
                     $card['signers'][$role]['reviewed_hash']=$card['hash'];self::save($id,$card);
-                } elseif (!in_array($op,['download','view','signing_context'],true)) throw new RuntimeException('Nieznana operacja.');
+                } elseif (!in_array($op,['download','view','signing_context','status'],true)) throw new RuntimeException('Nieznana operacja.');
             });
             $card=self::card($id);
             nocache_headers();header('Referrer-Policy: no-referrer');header('X-Robots-Tag: noindex, nofollow');header('X-Frame-Options: SAMEORIGIN');
+            if ($op==='status') {
+                wp_send_json_success(['complete'=>self::invoice_signatures_complete($id),'stage'=>self::stage($card)]);
+            }
             if ($op==='signing_context') {
                 if ($role!=='organizer') throw new RuntimeException('Brak uprawnień.');
                 wp_send_json_success(['nonce'=>wp_create_nonce('bcs_card_'.$id.'_'.$role.'_'.$card['hash']),'hash'=>$card['hash'],'document_url'=>self::url($id,$role,$token,'document'),'phone'=>BCS_Utils::mask_phone($card['signers'][$role]['phone']),'name'=>$card['signers'][$role]['name'],'declaration'=>self::DECLARATION,'expires'=>$card['signers'][$role]['challenge']['expires']??0]);
@@ -284,7 +287,7 @@ final class BCS_Qualification {
                 wp_safe_redirect(self::portal_url($id,$role,$token));exit;
             }
             self::page($id,$card,$role,$token,$message);exit;
-        } catch (Throwable $e) { if (($role!=='organizer' || ($_POST['response']??'')==='json' || $op==='signing_context') && in_array($op,['send','sign','signing_context'],true)) wp_send_json_error(['message'=>$e->getMessage()],409); wp_die(esc_html($e->getMessage()),'Karta kwalifikacyjna',['response'=>409,'back_link'=>true]); }
+        } catch (Throwable $e) { if (($role!=='organizer' || ($_POST['response']??'')==='json' || in_array($op,['signing_context','status'],true)) && in_array($op,['send','sign','signing_context','status'],true)) wp_send_json_error(['message'=>$e->getMessage()],409); wp_die(esc_html($e->getMessage()),'Karta kwalifikacyjna',['response'=>409,'back_link'=>true]); }
     }
 
     private static function require_acceptance(array $input): void {
