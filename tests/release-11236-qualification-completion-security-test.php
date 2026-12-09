@@ -13,6 +13,6 @@ $check(substr_count($release,'BCS_Qualification::portal_context()')>=2,'Widok uk
 $check(str_contains($release,'invoice_signatures_complete((int)$r->id)'),'Finalny widok musi używać pełnej weryfikacji podpisów.');
 $check(str_contains($documents,'$id.\'|\'.$registration_token.\'|\'.$document')&&str_contains($documents,"'access_token'=>\$token")&&str_contains($documents,'hash_equals((string)$r->public_token,$access)'),'Pobranie dokumentu musi wymagać tokenów przypisanych do konkretnego zgłoszenia.');
 $check(str_contains($engine,"string \$portal_token=''")&&str_contains($engine,'$portal_token)'),'Silnik dokumentów musi przekazywać token Panelu Rodzica.');
-$check(str_contains($documents,'$id.\'_04-karta-kwalifikacyjna-podpisana.pdf\'')&&str_contains($qualification,'$id.\'_karta-kwalifikacyjna-podpisana.pdf\''),'Nazwy plików karty muszą zawierać numer zgłoszenia.');
+$check(str_contains($documents,"'/'.\$id.'_04-karta-kwalifikacyjna-podpisana.pdf'")&&str_contains($qualification,'(int)$id')&&str_contains($qualification,'_karta-kwalifikacyjna-podpisana.pdf'),'Nazwy plików karty muszą zawierać numer zgłoszenia.');
 $check(str_contains($documents,'zgłoszenie nr \'')&&str_contains($qualification,'Zgłoszenie nr ')&&str_contains($invoices,'Zgłoszenie nr '),'Formularz, umowa, karta i faktura muszą być oznaczone numerem zgłoszenia.');
 if($failures){fwrite(STDERR,"Release 1.12.36 qualification completion security test FAILED:\n- ".implode("\n- ",$failures)."\n");exit(1);}echo "Release 1.12.36 qualification completion security checks passed.\n";
