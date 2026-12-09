@@ -89,21 +89,19 @@ final class BCS_Release_082 {
     }
 
     /**
-     * Twarda kontrola przed wysyłką do KSeF TEST. Nie wystarczy brak NIP-u:
-     * wymagamy również BrakID=1 i dokładnie naszych fikcyjnych danych nabywcy.
+     * Twarda kontrola przed wysyłką do KSeF TEST. Akceptuje wyłącznie nasze
+     * fikcyjne warianty: osobę bez identyfikatora albo firmę z testowym NIP-em.
      */
     public static function test_buyer_is_anonymized(string $xml): bool {
         if (trim($xml) === '' || !class_exists('DOMDocument')) return false;
         $buyer = self::buyer_from_xml($xml);
-        $expected = [
-            'source'=>'test',
-            'nip'=>'',
-            'name'=>'Nabywca Testowy',
-            'country_code'=>'PL',
-            'address_l1'=>'ul. Przykładowa 2',
-            'address_l2'=>'00-002 Miasto Testowe',
-        ];
-        if (!self::buyer_snapshots_match($expected, $buyer)) return false;
+        $individualNames = ['Nabywca Testowy', 'Nabywca Testowy – osoba fizyczna'];
+        $individual = $buyer['nip'] === '' && in_array($buyer['name'], $individualNames, true);
+        $company = $buyer['nip'] === '1111111111' && $buyer['name'] === 'Nabywca Testowy – podano NIP';
+        if ((!$individual && !$company)
+            || $buyer['country_code'] !== 'PL'
+            || $buyer['address_l1'] !== 'ul. Przykładowa 2'
+            || $buyer['address_l2'] !== '00-002 Miasto Testowe') return false;
 
         $dom = new DOMDocument();
         $previous = libxml_use_internal_errors(true);
@@ -115,9 +113,12 @@ final class BCS_Release_082 {
         $xpath->registerNamespace('fa', BCS_KSeF_Config::FA3_NAMESPACE);
         $brak = $xpath->query('/fa:Faktura/fa:Podmiot2/fa:DaneIdentyfikacyjne/fa:BrakID');
         $nip = $xpath->query('/fa:Faktura/fa:Podmiot2/fa:DaneIdentyfikacyjne/fa:NIP');
-        return $brak && $brak->length === 1
+        if ($individual) return $brak && $brak->length === 1
             && trim((string)$brak->item(0)->textContent) === '1'
             && $nip && $nip->length === 0;
+        return $nip && $nip->length === 1
+            && trim((string)$nip->item(0)->textContent) === '1111111111'
+            && $brak && $brak->length === 0;
     }
 
     private static function stored_buyer(object $invoice): array {

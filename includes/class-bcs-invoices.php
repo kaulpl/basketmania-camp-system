@@ -65,9 +65,23 @@ class BCS_Invoices {
      */
     public static function buyer_snapshot_from_registration(object $r): array {
         $requested = (int)($r->invoice_requested ?? 0) === 1;
+        $billingConfirmed = (string)($r->billing_source ?? '') === 'parent_after_payment'
+            && trim((string)($r->billing_name ?? '')) !== '';
         $errors = [];
 
-        if ($requested) {
+        if ($billingConfirmed) {
+            $company = (string)($r->billing_type ?? '') === 'company';
+            $name = trim((string)($r->billing_name ?? ''));
+            $addressL1 = trim((string)($r->billing_street ?? ''));
+            $addressL2 = trim((string)($r->billing_postal_code ?? '').' '.(string)($r->billing_city ?? ''));
+            $nip = $company ? (preg_replace('/\D+/', '', (string)($r->billing_nip ?? '')) ?: '') : '';
+            if ($name === '') $errors[] = 'Brakuje nazwy / imienia i nazwiska nabywcy w potwierdzonych danych do faktury.';
+            if ($addressL1 === '') $errors[] = 'Brakuje ulicy i numeru w potwierdzonych danych do faktury.';
+            if (trim((string)($r->billing_postal_code ?? '')) === '') $errors[] = 'Brakuje kodu pocztowego w potwierdzonych danych do faktury.';
+            if (trim((string)($r->billing_city ?? '')) === '') $errors[] = 'Brakuje miejscowości w potwierdzonych danych do faktury.';
+            if ($company && strlen($nip) !== 10) $errors[] = 'Faktura firmowa wymaga 10-cyfrowego NIP-u.';
+            $source = 'billing_form';
+        } elseif ($requested) {
             $name = trim((string)($r->invoice_buyer_name ?? ''));
             $addressL1 = trim((string)($r->invoice_street ?? ''));
             $addressL2 = trim((string)($r->invoice_postal_code ?? '').' '.(string)($r->invoice_city ?? ''));
