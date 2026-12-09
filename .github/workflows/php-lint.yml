@@ -72,6 +72,8 @@ jobs:
         run: php tests/release-11232-mail-connections-test.php
       - name: Release 1.12.33 OVH IMAP authentication test
         run: php tests/release-11233-ovh-imap-auth-test.php
+      - name: Release 1.12.34 parent address order test
+        run: php tests/release-11234-parent-address-order-test.php
       - name: Deposit and final payment regression tests
         run: php tests/deposit-payments-test.php
       - name: Deposit JavaScript syntax
