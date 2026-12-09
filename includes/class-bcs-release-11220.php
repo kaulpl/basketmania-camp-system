@@ -36,6 +36,19 @@ final class BCS_Release_11220 {
         return (bool)$wpdb->get_var($wpdb->prepare('SELECT billing_parent_confirmed_at FROM '.BCS_DB::table('registrations').' WHERE id=%d',$id));
     }
 
+    /** Rozpoczyna sekwencję po pierwszym zaksięgowaniu pełnej wpłaty. */
+    public static function start_post_payment(int $id): void {
+        global $wpdb;
+        $r=$wpdb->get_row($wpdb->prepare('SELECT billing_source,billing_parent_confirmed_at FROM '.BCS_DB::table('registrations').' WHERE id=%d',$id));
+        if(!$r||!empty($r->billing_parent_confirmed_at)||(string)($r->billing_source??'')==='parent_after_payment')return;
+        $wpdb->delete(BCS_DB::table('qualification_cards'),['registration_id'=>$id]);
+        $wpdb->update(BCS_DB::table('registrations'),[
+            'status'=>'billing_pending','billing_source'=>'','billing_initialized_at'=>null,
+            'billing_parent_confirmed_at'=>null,'invoice_status'=>'not_generated','updated_at'=>BCS_Utils::now(),
+        ],['id'=>$id]);
+        BCS_Utils::log('post_payment_workflow_started_11230',['next_step'=>'billing'], $id);
+    }
+
     public static function save_parent_billing(): void {
         $id=absint($_POST['registration_id']??0);$token=sanitize_text_field(wp_unslash($_POST['token']??''));
         check_admin_referer(self::SAVE_BILLING.'_'.$id);
@@ -50,7 +63,8 @@ final class BCS_Release_11220 {
         if($saved===false)wp_die('Nie udało się zapisać danych do faktury. Spróbuj ponownie.',500);
         BCS_Utils::log('parent_billing_saved_11222',['type'=>$type,'default_description'=>$notes===$default],$id,null);
         $generated=BCS_KSeF_Invoice_Flow::generate_and_submit($id);$result=BCS_KSeF_Invoice_Flow::last_result();
-        if(!$generated){$wpdb->update(BCS_DB::table('registrations'),['billing_source'=>'parent_invoice_failed','updated_at'=>BCS_Utils::now()],['id'=>$id]);$message=(string)($result['message']??'Nie udało się wygenerować faktury w KSeF.');BCS_Utils::log('parent_invoice_ksef_failed_11222',['message'=>$message],$id,null);wp_safe_redirect(add_query_arg(['token'=>$token,'invoice_error'=>$message],get_permalink(get_page_by_path('panel-rodzica'))));exit;}
+        if(!$generated){$wpdb->update(BCS_DB::table('registrations'),['status'=>'billing_pending','billing_source'=>'parent_invoice_failed','updated_at'=>BCS_Utils::now()],['id'=>$id]);$message=(string)($result['message']??'Nie udało się wygenerować faktury w KSeF.');BCS_Utils::log('parent_invoice_ksef_failed_11222',['message'=>$message],$id,null);wp_safe_redirect(add_query_arg(['token'=>$token,'invoice_error'=>$message],get_permalink(get_page_by_path('panel-rodzica'))));exit;}
+        $wpdb->update(BCS_DB::table('registrations'),['status'=>'qualification_data_pending','updated_at'=>BCS_Utils::now()],['id'=>$id]);
         BCS_Utils::log('parent_invoice_ksef_started_11222',['status'=>$result['status']??'','environment'=>$result['environment']??''], $id,null);
         wp_safe_redirect(add_query_arg(['token'=>$token,'qualification_data'=>1,'invoice_started'=>1],get_permalink(get_page_by_path('panel-rodzica'))));exit;
     }
@@ -109,9 +123,10 @@ final class BCS_Release_11220 {
 
     public static function current_step_layout(): void {
         $token=sanitize_text_field(wp_unslash($_GET['token']??''));if($token==='')return;
-        global $wpdb;$r=$wpdb->get_row($wpdb->prepare('SELECT id,agreement_status,paid_amount,total_amount,billing_parent_confirmed_at,(SELECT i.id FROM '.BCS_DB::table('invoices').' i WHERE i.registration_id=r.id ORDER BY i.id DESC LIMIT 1) invoice_id FROM '.BCS_DB::table('registrations').' r WHERE public_token=%s',$token));if(!$r)return;
+        global $wpdb;$r=$wpdb->get_row($wpdb->prepare('SELECT id,agreement_status,paid_amount,total_amount,billing_source,billing_initialized_at,billing_parent_confirmed_at,(SELECT i.id FROM '.BCS_DB::table('invoices').' i WHERE i.registration_id=r.id ORDER BY i.id DESC LIMIT 1) invoice_id FROM '.BCS_DB::table('registrations').' r WHERE public_token=%s',$token));if(!$r)return;
         $agreementAccepted=$r->agreement_status==='accepted';$paid=$agreementAccepted&&(float)$r->total_amount>0&&(float)$r->paid_amount>=(float)$r->total_amount;$card=BCS_Qualification::card((int)$r->id);$cardSigned=$card&&BCS_Qualification::stage($card)==='card_signed';$complete=$paid&&$cardSigned&&!empty($r->invoice_id);
-        $step=!$agreementAccepted?'agreement':(!$paid?'payment':(empty($r->invoice_id)||empty($r->billing_parent_confirmed_at)?'billing':'qualification'));
+        $billingSubmitted=(string)($r->billing_source??'')==='parent_after_payment'&&!empty($r->billing_initialized_at);
+        $step=!$agreementAccepted?'agreement':(!$paid?'payment':(!$billingSubmitted||empty($r->billing_parent_confirmed_at)?'billing':'qualification'));
         ?><script>(function(){const dashboard=document.querySelector('.bcs-parent-dashboard'),main=document.querySelector('.bcs-parent-grid main');if(!dashboard||!main)return;dashboard.classList.add('bcs-current-step-layout-11226');const complete=<?php echo $complete?'true':'false';?>,step=<?php echo wp_json_encode($step);?>;if(complete){dashboard.classList.add('bcs-process-complete-11226');main.classList.add('bcs-process-complete-11226');return}const matches=(section)=>{if(section.classList.contains('bcs-status-card'))return true;if(step==='billing')return section.classList.contains('bcs-billing-step-11220')||section.classList.contains('bcs-qualification-data-step-11221');if(step==='qualification')return section.matches('.bcs-qualification-signing,.bcs-qualification-panel,.bcs-qualification-data-step-11221');const heading=section.querySelector('h2')?.textContent.trim();return step==='agreement'?heading==='Umowa':heading==='Płatność'};main.querySelectorAll(':scope>section').forEach(section=>{if(!matches(section))section.remove()})})();</script><?php
     }
 

@@ -1,7 +1,7 @@
 <?php
 $failures=[];$check=static function(bool $ok,string $m)use(&$failures){if(!$ok)$failures[]=$m;};$root=dirname(__DIR__);
 $plugin=file_get_contents($root.'/basketmania-camp-system.php');$workflow=file_get_contents($root.'/includes/class-bcs-workflow.php');$front=file_get_contents($root.'/includes/class-bcs-frontend.php');$qualification=file_get_contents($root.'/includes/class-bcs-qualification.php');$release=file_get_contents($root.'/includes/class-bcs-release-11220.php');$crm=file_get_contents($root.'/includes/class-bcs-crm.php');
-$check(str_contains($plugin,'Version: 1.12.29')&&str_contains($plugin,"BCS_VERSION', '1.12.29'")&&str_contains($plugin,'BCS_Release_11220::init()'),'Wersja 1.12.29 i inicjalizacja muszą być spójne.');
+$check(str_contains($plugin,'Version: 1.12.30')&&str_contains($plugin,"BCS_VERSION', '1.12.30'")&&str_contains($plugin,'BCS_Release_11220::init()'),'Wersja 1.12.30 i inicjalizacja muszą być spójne.');
 $check(str_contains($front,'BCS_Workflow::verify_form($id)')&&str_contains($front,'BCS_Workflow::send_agreement($id,true)'),'Wysłanie formularza musi automatycznie przygotować i wysłać umowę.');
 $check(!str_contains($front,'name="invoice_requested"'),'Dane faktury nie mogą pozostawać w Formularzu Obozowym.');
 $check(str_contains($workflow,'send_agreement(int $id, bool $automatic=false)')&&str_contains($workflow,"agreement_sent_automatically"),'Workflow musi obsługiwać automatyczną wysyłkę umowy.');
