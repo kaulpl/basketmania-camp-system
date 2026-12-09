@@ -152,7 +152,10 @@ final class BCS_KSeF_FA3 {
         $fa = $dom->createElementNS(self::NS, 'Fa'); $root->appendChild($fa);
         self::add($dom, $fa, 'KodWaluty', 'PLN');
         self::add($dom, $fa, 'P_1', (string)$row->issue_date);
-        self::add($dom, $fa, 'P_2', !empty($snapshot['buyer']['anonymized']) ? 'TEST' : (string)$row->invoice_number);
+        $invoiceNumber = !empty($snapshot['buyer']['anonymized'])
+            ? 'TEST-Z'.(int)$row->registration_id.'-F'.(int)$row->id
+            : (string)$row->invoice_number;
+        self::add($dom, $fa, 'P_2', $invoiceNumber);
         self::add($dom, $fa, 'P_6', (string)$row->issue_date);
         if ((float)$row->vat_rate > 0) {
             self::add($dom, $fa, 'P_13_1', self::amount((float)$row->net_amount));
