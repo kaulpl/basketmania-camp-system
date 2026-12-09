@@ -32,8 +32,7 @@ final class BCS_Release_038 {
     private static function company_identity(object $row): string {
         $parts = [];
         $name = trim((string)($row->organizer_name ?? ''));
-        $legal = trim((string)($row->organizer_legal_form ?? ''));
-        if ($name !== '') $parts[] = trim($name.' '.$legal);
+        if ($name !== '') $parts[] = $name;
         if (!empty($row->organizer_address)) $parts[] = (string)$row->organizer_address;
         if (!empty($row->organizer_nip)) $parts[] = 'NIP: '.(string)$row->organizer_nip;
         if (!empty($row->organizer_regon)) $parts[] = 'REGON: '.(string)$row->organizer_regon;

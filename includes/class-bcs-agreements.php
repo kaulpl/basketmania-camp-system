@@ -38,7 +38,7 @@ class BCS_Agreements {
             '{{INVOICE_BUYER_NAME}}'=>esc_html((string)($reg->invoice_buyer_name??'')),'{{INVOICE_STREET}}'=>esc_html((string)($reg->invoice_street??'')),'{{INVOICE_POSTAL_CODE}}'=>esc_html((string)($reg->invoice_postal_code??'')),'{{INVOICE_CITY}}'=>esc_html((string)($reg->invoice_city??'')),'{{INVOICE_NIP}}'=>esc_html((string)($reg->invoice_nip??'')),'{{INVOICE_NOTES}}'=>nl2br(esc_html((string)($reg->invoice_notes??''))),
             '{{CHILD_BIRTH_DATE}}'=>esc_html((string)$reg->child_birth_date),'{{CAMP_NAME}}'=>esc_html($reg->camp_name),'{{CAMP_DATES}}'=>esc_html($reg->start_date.' – '.$reg->end_date),
             '{{CAMP_LOCATION}}'=>esc_html((string)$reg->location),'{{TOTAL_AMOUNT}}'=>esc_html(number_format((float)$reg->total_amount,2,',',' ').' zł'),
-            '{{ORGANIZER_NAME}}'=>esc_html((string)$reg->organizer_name),'{{ORGANIZER_LEGAL_FORM}}'=>esc_html((string)$reg->organizer_legal_form),'{{ORGANIZER_ADDRESS}}'=>nl2br(esc_html((string)$reg->organizer_address)),
+            '{{ORGANIZER_NAME}}'=>esc_html((string)$reg->organizer_name),'{{ORGANIZER_LEGAL_FORM}}'=>'','{{ORGANIZER_ADDRESS}}'=>nl2br(esc_html((string)$reg->organizer_address)),
             '{{ORGANIZER_NIP}}'=>esc_html((string)$reg->organizer_nip),'{{ORGANIZER_REGON}}'=>esc_html((string)$reg->organizer_regon),'{{ORGANIZER_KRS}}'=>esc_html((string)$reg->organizer_krs),
             '{{ORGANIZER_EMAIL}}'=>esc_html((string)$reg->organizer_email),'{{ORGANIZER_PHONE}}'=>esc_html((string)$reg->organizer_phone),'{{ORGANIZER_REPRESENTATIVE}}'=>esc_html((string)$reg->organizer_representative),
             '{{BANK_NAME}}'=>esc_html((string)$reg->bank_name),'{{BANK_ACCOUNT}}'=>esc_html(BCS_Utils::format_bank_account((string)$reg->bank_account)),

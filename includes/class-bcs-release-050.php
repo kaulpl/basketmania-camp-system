@@ -164,7 +164,7 @@ final class BCS_Release_050 {
             '{{CAMP_LOCATION}}' => esc_html((string)$row->location),
             '{{TOTAL_AMOUNT}}' => esc_html(number_format((float)$row->total_amount, 2, ',', ' ').' zł'),
             '{{ORGANIZER_NAME}}' => esc_html((string)$row->organizer_name),
-            '{{ORGANIZER_LEGAL_FORM}}' => esc_html((string)$row->organizer_legal_form),
+            '{{ORGANIZER_LEGAL_FORM}}' => '',
             '{{ORGANIZER_ADDRESS}}' => nl2br(esc_html((string)$row->organizer_address)),
             '{{ORGANIZER_NIP}}' => esc_html((string)$row->organizer_nip),
             '{{ORGANIZER_REGON}}' => esc_html((string)$row->organizer_regon),
@@ -216,7 +216,7 @@ final class BCS_Release_050 {
 
     private static function company_identity(object $row): string {
         $parts = [];
-        $name = trim((string)$row->organizer_name.' '.(string)$row->organizer_legal_form);
+        $name = trim((string)$row->organizer_name);
         if ($name !== '') $parts[] = $name;
         if (!empty($row->organizer_address)) $parts[] = (string)$row->organizer_address;
         if (!empty($row->organizer_nip)) $parts[] = 'NIP: '.(string)$row->organizer_nip;

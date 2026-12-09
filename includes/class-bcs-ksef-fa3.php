@@ -10,7 +10,7 @@ final class BCS_KSeF_FA3 {
         $sql = "SELECT i.*, r.parent_first_name, r.parent_last_name, r.parent_address,
                        r.parent_street, r.parent_house_number, r.parent_postal_code, r.parent_city,
                        r.invoice_requested, r.invoice_buyer_name, r.invoice_street, r.invoice_postal_code, r.invoice_city,
-                       r.invoice_nip, r.invoice_notes, r.child_first_name, r.child_last_name,
+                       r.invoice_nip, r.invoice_notes, r.invoice_ksef_description, r.billing_ksef_description, r.child_first_name, r.child_last_name,
                        c.name camp_name, c.start_date, c.end_date, c.location,
                        o.name organizer_name, o.legal_form organizer_legal_form, o.address organizer_address,
                        o.nip organizer_nip, o.email organizer_email, o.phone organizer_phone,
@@ -46,7 +46,7 @@ final class BCS_KSeF_FA3 {
         $sellerNip = self::clean_nip((string)($row->ksef_context_nip ?: $row->organizer_nip));
         $seller = [
             'nip' => $sellerNip,
-            'name' => $anonymize ? 'Sprzedawca Testowy Basketmania' : trim((string)$row->organizer_name.' '.(string)$row->organizer_legal_form),
+            'name' => $anonymize ? 'Sprzedawca Testowy Basketmania' : trim((string)$row->organizer_name),
             'country_code' => strtoupper((string)($row->ksef_country_code ?: 'PL')),
             'address_l1' => $anonymize ? 'ul. Testowa 1' : trim((string)($row->ksef_address_l1 ?: $row->organizer_address)),
             'address_l2' => $anonymize ? '00-001 Miasto Testowe' : trim((string)$row->ksef_address_l2),
@@ -171,6 +171,13 @@ final class BCS_KSeF_FA3 {
         $margin = $dom->createElementNS(self::NS, 'PMarzy'); $notes->appendChild($margin);
         self::add($dom, $margin, 'P_PMarzyN', '1');
         self::add($dom, $fa, 'RodzajFaktury', 'VAT');
+
+        $description=BCS_Invoices::additional_description_from_registration($row);
+        if($description!==''){
+            $extra=$dom->createElementNS(self::NS,'DodatkowyOpis');$fa->appendChild($extra);
+            self::add($dom,$extra,'Klucz','Dodatkowy opis');
+            self::add($dom,$extra,'Wartosc',$description);
+        }
 
         $line = $dom->createElementNS(self::NS, 'FaWiersz'); $fa->appendChild($line);
         self::add($dom, $line, 'NrWierszaFa', '1');
