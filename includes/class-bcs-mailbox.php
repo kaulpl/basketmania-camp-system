@@ -19,13 +19,18 @@ class BCS_Mailbox {
     /** Jedno źródło konfiguracji IMAP dla Ustawień, crona i modułu Poczta. */
     public static function imap_settings(): array {
         $saved = (array)get_option('bcs_settings', []);
+        $host = trim((string)($saved['imap_host'] ?? ''));
+        // Pola operatorów pocztowych bywają kopiowane razem z prefiksem protokołu.
+        // imap_open oczekuje samej nazwy hosta, ponieważ protokół i port budujemy niżej.
+        $host = preg_replace('#^(?:imap|imaps|ssl|tls)://#i', '', $host);
+        $host = rtrim((string)$host, '/');
         $encryption = in_array($saved['imap_encryption'] ?? 'ssl', ['none','ssl','tls'], true)
             ? (string)$saved['imap_encryption'] : 'ssl';
         $frequency = in_array($saved['imap_frequency'] ?? 'bcs_ten_minutes', ['bcs_five_minutes','bcs_ten_minutes','hourly'], true)
             ? (string)$saved['imap_frequency'] : 'bcs_ten_minutes';
         return [
             'enabled'=>!empty($saved['imap_enabled']),
-            'host'=>trim((string)($saved['imap_host'] ?? '')),
+            'host'=>$host,
             'port'=>max(1, min(65535, absint($saved['imap_port'] ?? 993))),
             'encryption'=>$encryption,
             'novalidate'=>!empty($saved['imap_novalidate']),
@@ -38,7 +43,7 @@ class BCS_Mailbox {
 
     public static function imap_connection_config(): array {
         $settings = self::imap_settings();
-        $flags = '/imap'.($settings['encryption'] === 'ssl' ? '/ssl' : ($settings['encryption'] === 'tls' ? '/tls' : ''))
+        $flags = '/imap/norsh'.($settings['encryption'] === 'ssl' ? '/ssl' : ($settings['encryption'] === 'tls' ? '/tls' : ''))
             .($settings['novalidate'] ? '/novalidate-cert' : '');
         return [
             'settings'=>$settings,
@@ -79,6 +84,15 @@ class BCS_Mailbox {
             check_admin_referer('bcs_mail_sync');
             $result = self::sync();
             wp_safe_redirect(add_query_arg(['page'=>'bcs-mailbox','synced'=>1,'new'=>absint($result['new'] ?? 0),'errors'=>absint($result['errors'] ?? 0)], admin_url('admin.php'))); exit;
+        }
+        if (isset($_POST['bcs_test_imap'])) {
+            check_admin_referer('bcs_test_imap');
+            $result = self::test_connection();
+            wp_safe_redirect(add_query_arg([
+                'page'=>'bcs-settings',
+                'imap_test'=>!empty($result['success']) ? 'ok' : 'error',
+            ], admin_url('admin.php')).'#bcs-email-settings');
+            exit;
         }
         if (isset($_POST['bcs_mail_assign'])) {
             check_admin_referer('bcs_mail_assign'); global $wpdb;
@@ -122,7 +136,8 @@ class BCS_Mailbox {
         $result=['new'=>0,'errors'=>0,'message'=>'']; $cfg=self::imap_connection_config(); $s=$cfg['settings'];
         if(empty($s['enabled'])) return ['new'=>0,'errors'=>1,'message'=>'Synchronizacja IMAP jest wyłączona.'];
         if(!function_exists('imap_open')) { update_option('bcs_last_imap_result',['success'=>false,'message'=>'Rozszerzenie PHP IMAP nie jest dostępne.','time'=>BCS_Utils::now()]); return ['new'=>0,'errors'=>1,'message'=>'Brak rozszerzenia PHP IMAP.']; }
-        if(empty($cfg['valid'])) return ['new'=>0,'errors'=>1,'message'=>'Niepełna konfiguracja IMAP.'];
+        if(empty($cfg['valid'])) { $message='Niepełna konfiguracja IMAP: sprawdź włączenie synchronizacji, host, login i zapisane hasło.'; update_option('bcs_last_imap_result',['success'=>false,'message'=>$message,'time'=>BCS_Utils::now()],false); return ['new'=>0,'errors'=>1,'message'=>$message]; }
+        if(function_exists('imap_errors')) @imap_errors();
         $imap=@imap_open($cfg['mailbox'],$cfg['user'],$cfg['pass'],0,1); if(!$imap){$err=imap_last_error()?:'Nie można połączyć z IMAP.';update_option('bcs_last_imap_result',['success'=>false,'message'=>$err,'time'=>BCS_Utils::now()]);return ['new'=>0,'errors'=>1,'message'=>$err];}
         $uids=imap_search($imap,'ALL',SE_UID)?:[]; rsort($uids); $uids=array_slice($uids,0,200); global $wpdb;
         foreach(array_reverse($uids) as $uid){
@@ -134,6 +149,28 @@ class BCS_Mailbox {
             $result['new']++;
         }
         imap_close($imap);update_option('bcs_last_imap_result',['success'=>true,'message'=>'Synchronizacja zakończona.','new'=>$result['new'],'errors'=>$result['errors'],'time'=>BCS_Utils::now()]);return $result;
+    }
+
+    /** Testuje zapisane dane bez pobierania wiadomości i zachowuje czytelny wynik diagnostyczny. */
+    public static function test_connection(): array {
+        $cfg = self::imap_connection_config();
+        if (!function_exists('imap_open')) {
+            $result=['success'=>false,'message'=>'Serwer PHP nie ma aktywnego rozszerzenia IMAP. Włącz rozszerzenie php-imap w panelu hostingu.','time'=>BCS_Utils::now()];
+        } elseif (empty($cfg['valid'])) {
+            $result=['success'=>false,'message'=>'Konfiguracja IMAP jest niepełna. Sprawdź włączenie synchronizacji, host, login i zapisane hasło.','time'=>BCS_Utils::now()];
+        } else {
+            if (function_exists('imap_errors')) @imap_errors();
+            $stream=@imap_open($cfg['mailbox'],$cfg['user'],$cfg['pass'],OP_HALFOPEN,1);
+            if ($stream) {
+                imap_close($stream);
+                $result=['success'=>true,'message'=>'Połączenie z serwerem IMAP działa poprawnie.','time'=>BCS_Utils::now()];
+            } else {
+                $error=imap_last_error() ?: 'Serwer odrzucił połączenie bez dodatkowego opisu.';
+                $result=['success'=>false,'message'=>'Nie udało się połączyć z IMAP: '.$error,'time'=>BCS_Utils::now()];
+            }
+        }
+        update_option('bcs_last_imap_result',$result,false);
+        return $result;
     }
 
     private static function header_value(string $raw,string $name): string { if(preg_match('/^'.preg_quote($name,'/').':\s*(.+(?:\r?\n[ \t].+)*)/mi',$raw,$m))return trim(preg_replace('/\r?\n[ \t]+/',' ',$m[1]));return ''; }
@@ -256,7 +293,7 @@ class BCS_Mailbox {
         wp_nonce_field('bcs_mail_sync');
         echo '<button class="button button-primary bcs-mail-sync" name="bcs_mail_sync" value="1"><span class="dashicons dashicons-update"></span> Synchronizuj pocztę</button></form></div>';
 
-        if (isset($_GET['synced'])) echo '<div class="notice notice-success"><p>Pobrano nowych wiadomości: '.absint($_GET['new'] ?? 0).'. Błędy: '.absint($_GET['errors'] ?? 0).'.</p></div>';
+        if (isset($_GET['synced'])) { $errors=absint($_GET['errors'] ?? 0); echo '<div class="notice '.($errors ? 'notice-error' : 'notice-success').'"><p>'.($errors ? esc_html((string)($last['message'] ?? 'Synchronizacja nie powiodła się.')) : 'Pobrano nowych wiadomości: '.absint($_GET['new'] ?? 0).'.').'</p></div>'; }
         if (!function_exists('imap_open')) echo '<div class="notice notice-warning"><p>Serwer PHP nie ma aktywnego rozszerzenia IMAP. Historia maili wysłanych przez system działa, ale odbiór wiadomości wymaga włączenia PHP IMAP na hostingu.</p></div>';
         if (!$imap['enabled']) {
             echo '<div class="notice notice-info"><p>Automatyczne pobieranie wiadomości jest wyłączone. <a href="'.esc_url(admin_url('admin.php?page=bcs-settings')).'">Skonfiguruj skrzynkę IMAP w Ustawieniach</a>.</p></div>';
