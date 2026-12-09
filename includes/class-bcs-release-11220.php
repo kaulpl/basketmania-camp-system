@@ -133,9 +133,9 @@ final class BCS_Release_11220 {
         if(!$r||$r->agreement_status!=='accepted')return;
         $card=BCS_Qualification::card((int)$r->id);
         if(!$card||!BCS_Qualification::invoice_signatures_complete((int)$r->id)||empty($r->invoice_id))return;
-        $agreement=BCS_Document_Engine::download_url((int)$r->id,'agreement_signed',(string)$r->public_token);
-        $qualification=BCS_Document_Engine::download_url((int)$r->id,'qualification',(string)$r->public_token);
-        $invoice=BCS_Document_Engine::download_url((int)$r->id,'invoice',(string)$r->public_token);
+        $agreement=BCS_Document_Engine::download_url((int)$r->id,'agreement_signed');
+        $qualification=BCS_Document_Engine::download_url((int)$r->id,'qualification');
+        $invoice=BCS_Document_Engine::download_url((int)$r->id,'invoice');
         ob_start();?><section class="bcs-card bcs-completed-documents-11224"><span class="bcs-section-kicker">Proces zakończony</span><h2>Rejestracja zakończona pomyślnie</h2><p>Cały proces rejestracji na obóz przebiegł pomyślnie! Dziękujemy, że jesteś z nami i nie możemy się doczekać spotkania na tegorocznym Campie. Przed obozem otrzymacie Państwo komplet informacji organizacyjnych, który pomoże odpowiednio przygotować się na nasz obóz.</p><h3>Do pobrania</h3><div class="bcs-parent-actions"><a class="bcs-button bcs-secondary" href="<?php echo esc_url($agreement);?>">Podpisana umowa PDF</a><a class="bcs-button bcs-secondary" href="<?php echo esc_url($qualification);?>">Karta kwalifikacyjna PDF</a><a class="bcs-button bcs-secondary" href="<?php echo esc_url($invoice);?>">Faktura PDF</a></div></section><script>(function(){const section=document.querySelector('.bcs-completed-documents-11224'),main=document.querySelector('.bcs-parent-grid main'),dashboard=document.querySelector('.bcs-parent-dashboard');if(!section||!main)return;main.append(section);main.classList.add('bcs-process-complete-11226');dashboard?.classList.add('bcs-process-complete-11226');main.querySelectorAll(':scope>section:not(.bcs-completed-documents-11224)').forEach(item=>item.remove())})();</script><?php echo ob_get_clean();
     }
 
