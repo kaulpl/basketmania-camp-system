@@ -12,6 +12,7 @@ class BCS_Utils {
     static function log(...$args){}
 }
 class BCS_Qualification {static int $calls=0;static function payment_received($id){self::$calls++;}}
+class BCS_Release_11220 {static int $starts=0;static function start_post_payment($id){self::$starts++;}static function notify_full_payment($id){return true;}}
 class BCS_Workflow {static function refresh_invoice_readiness($id){}}
 function wp_generate_uuid4(){static $n=0;return sprintf('00000000-0000-4000-8000-%012d',++$n);}
 class PaymentDB {
@@ -40,7 +41,7 @@ class PaymentDB {
 }
 require dirname(__DIR__).'/includes/class-bcs-deposits.php';
 function check($ok,$message){if(!$ok)throw new RuntimeException($message);}
-function fresh(){ $GLOBALS['wpdb']=new PaymentDB();BCS_Qualification::$calls=0;return $GLOBALS['wpdb']; }
+function fresh(){ $GLOBALS['wpdb']=new PaymentDB();BCS_Qualification::$calls=0;BCS_Release_11220::$starts=0;return $GLOBALS['wpdb']; }
 check(BCS_Deposits::cents('500,25')===50025,'Polish decimal input');
 check(BCS_Deposits::cents('0.01')===1,'One grosz');
 foreach(['-5','1e3','NaN','10.001','1,2.3',''] as $bad){$failed=false;try{BCS_Deposits::cents($bad);}catch(RuntimeException $e){$failed=true;}check($failed,'Invalid amount: '.$bad);}
@@ -55,7 +56,7 @@ foreach([0,-1,249975,250000] as $invalid)check(!BCS_Deposits::book(1,$invalid,''
 check(BCS_Deposits::book(1,null),'Final payment settles remainder');
 check(end($db->payments)['amount']==='2499.75','Final entry is balance, not full price');
 check($db->row->paid_amount==='3000.00' && $db->row->status==='paid','Fully paid');
-check(BCS_Qualification::$calls===1,'Only full payment triggers card');
+check(BCS_Release_11220::$starts===1 && BCS_Qualification::$calls===0,'Full payment starts billing and does not create card');
 check(!BCS_Deposits::book(1,null) && count($db->payments)===2,'No repeated full payment');
 check(BCS_Deposits::book(1,50025,'','request-1') && count($db->payments)===2,'Deposit retry after full payment does not duplicate');
 $db=fresh();$db->failUpdate=true;
