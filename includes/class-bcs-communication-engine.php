@@ -31,6 +31,15 @@ final class BCS_Communication_Engine {
         return BCS_Communications::send_to_registration($registration_id, $template_key, $channels, $subject, $body, $with_package);
     }
 
+    public static function send_to_organizer(int $registration_id, string $template_key, string $channels = 'both'): bool {
+        if (class_exists('BCS_Notification_Settings')) {
+            if (BCS_Notification_Settings::already_sent($registration_id, $template_key)) return true;
+            $channels = BCS_Notification_Settings::channels_for($template_key, $channels);
+            if ($channels === 'off') return true;
+        }
+        return BCS_Communications::send_to_organizer($registration_id, $template_key, $channels);
+    }
+
     public static function registration_context(int $registration_id): ?array { return BCS_Communications::registration_context($registration_id); }
     public static function templates(): array { return BCS_Communications::templates(); }
     public static function default_templates(): array { return BCS_Communications::default_templates(); }

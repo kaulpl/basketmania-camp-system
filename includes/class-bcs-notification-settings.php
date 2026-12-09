@@ -14,6 +14,7 @@ final class BCS_Notification_Settings {
 
     public static function events(): array {
         return [
+            'organizer_new_registration' => ['label'=>'Organizator: nowy zapisany uczestnik','description'=>'Natychmiast po zapisaniu formularza wstępnego; wiadomość trafia do Organizatora przypisanego do turnusu.','default'=>'both','once'=>true],
             'registration_received' => ['label'=>'Wstępna rejestracja','description'=>'Natychmiast po zapisaniu zgłoszenia: podziękowanie i odnośnik do Formularza Obozowego.','default'=>'email','once'=>true],
             'camp_form_request' => ['label'=>'Ponowienie prośby o Formularz Obozowy','description'=>'Ręczne lub automatyczne przypomnienie, gdy formularz nadal nie został uzupełniony.','default'=>'off','once'=>false],
             'camp_form_verified' => ['label'=>'Formularz Obozowy sprawdzony','description'=>'Informacja o zakończeniu weryfikacji pełnych danych uczestnika.','default'=>'email','once'=>true],
@@ -30,6 +31,7 @@ final class BCS_Notification_Settings {
 
     private static function sms_defaults(): array {
         return [
+            'organizer_new_registration'=>'Basketmania Camp: nowy zapisany uczestnik {{CHILD_NAME}} na {{CAMP_NAME}}. Rodzic: {{PARENT_NAME}}, tel. {{PARENT_PHONE}}.',
             'registration_received'=>'Basketmania Camp: dziekujemy za zgloszenie {{CHILD_NAME}} na {{CAMP_NAME}}. Uzupelnij Formularz Obozowy w Panelu Rodzica. Szczegoly wyslalismy e-mailem.',
             'camp_form_request'=>'Basketmania Camp: prosimy o uzupelnienie Formularza Obozowego dla {{CHILD_NAME}}. Szczegoly i dostep do panelu znajduja sie w e-mailu.',
             'camp_form_verified'=>'Basketmania Camp: Formularz Obozowy uczestnika {{CHILD_NAME}} zostal sprawdzony. Kolejne informacje przeslemy zgodnie z procesem rejestracji.',
