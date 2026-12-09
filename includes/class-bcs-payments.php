@@ -122,6 +122,7 @@ class BCS_Payments {
             ));
             $new=min((float)$r->total_amount,$paid_total);
             $paid=(float)$r->total_amount>0 && $new>=(float)$r->total_amount;
+            $became_paid=$paid&&(float)$r->paid_amount<(float)$r->total_amount;
             $updated=$wpdb->update(BCS_DB::table('registrations'),[
                 'payment_id'=>$payment_id,'paid_amount'=>$new,'status'=>$paid?'paid':'partially_paid','updated_at'=>$now,
             ],['id'=>$registration_id]);
@@ -132,9 +133,9 @@ class BCS_Payments {
         if($paid && class_exists('BCS_Workflow')) BCS_Workflow_Engine::refresh_invoice_readiness($registration_id);
         if($claimed===1){
             BCS_Utils::log('stripe_payment_confirmed',['payment_id'=>$payment_id,'session_id'=>$session_id],$registration_id,(int)$r->agreement_id);
-            if($paid) class_exists('BCS_Release_11220')?BCS_Release_11220::notify_full_payment($registration_id):BCS_Communication_Engine::send_to_registration($registration_id,'paid','email','', '', false);
+            if($became_paid&&class_exists('BCS_Release_11220'))BCS_Release_11220::start_post_payment($registration_id);
+            if($became_paid) class_exists('BCS_Release_11220')?BCS_Release_11220::notify_full_payment($registration_id):BCS_Communication_Engine::send_to_registration($registration_id,'paid','email','', '', false);
         }
-        if ($paid) BCS_Qualification::payment_received($registration_id);
         return ['registration_id'=>$registration_id,'payment_id'=>$payment_id,'paid'=>$paid,'duplicate'=>$claimed===0];
     }
 

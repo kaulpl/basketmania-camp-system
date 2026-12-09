@@ -64,6 +64,8 @@ jobs:
         run: php tests/release-11228-embeddable-signup-shortcode-test.php
       - name: Release 1.12.29 organizer registration notification test
         run: php tests/release-11229-organizer-registration-notification-test.php
+      - name: Release 1.12.30 post-payment workflow test
+        run: php tests/release-11230-post-payment-workflow-test.php
       - name: Deposit and final payment regression tests
         run: php tests/deposit-payments-test.php
       - name: Deposit JavaScript syntax

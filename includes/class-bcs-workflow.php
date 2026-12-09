@@ -51,6 +51,8 @@ class BCS_Workflow {
             'admin_confirmed'=>'Oczekuje na formularz obozowy',
             'form_complete'=>'Formularz obozowy do zaakceptowania',
             'draft_sent'=>'Formularz zaakceptowany – umowa oczekuje na wysłanie',
+            'billing_pending'=>'Pełna wpłata – oczekuje na dane do faktury',
+            'qualification_data_pending'=>'Faktura utworzona – oczekuje na dane karty',
             'card_parents'=>'Karta kwalifikacyjna – oczekuje na rodziców',
             'card_organizer'=>'Karta kwalifikacyjna – oczekuje na organizatora',
             'card_signed'=>'Karta kwalifikacyjna podpisana',

@@ -7,7 +7,7 @@ $invoices=(string)file_get_contents($root.'/includes/class-bcs-invoices.php');
 $guard=(string)file_get_contents($root.'/includes/class-bcs-release-082.php');
 $css=(string)file_get_contents($root.'/assets/css/front.css');
 require_once $root.'/includes/class-bcs-invoices.php';
-$check(str_contains($plugin,'Version: 1.12.29')&&str_contains($plugin,"BCS_VERSION', '1.12.29'"),'Wersja 1.12.29 musi być spójna.');
+$check(str_contains($plugin,'Version: 1.12.30')&&str_contains($plugin,"BCS_VERSION', '1.12.30'"),'Wersja 1.12.30 musi być spójna.');
 $check(str_contains($fa3,'$anonymize = $test;'),'Środowisko TEST musi bezwarunkowo anonimizować dane opisowe.');
 $check(str_contains($fa3,"\$row->ksef_context_nip ?: \$row->organizer_nip")&&str_contains($fa3,'$row->ksef_address_l1 ?: $row->organizer_address'),'FA(3) musi korzystać z ustawień KSeF Organizatora.');
 $check(str_contains($invoices,"\$source = 'billing_form'")&&str_contains($invoices,"\$company = (string)(\$r->billing_type ?? '') === 'company'")&&str_contains($invoices,"\$r->billing_nip"),'PDF i KSeF muszą rozróżniać potwierdzoną fakturę imienną oraz firmową z NIP-em.');

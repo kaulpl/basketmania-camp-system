@@ -8,7 +8,7 @@ $qualification=file_get_contents($root.'/includes/class-bcs-qualification.php');
 $documents=file_get_contents($root.'/includes/class-bcs-documents.php');
 $communications=file_get_contents($root.'/includes/class-bcs-communications.php');
 $css=file_get_contents($root.'/assets/css/front.css');
-$check(str_contains($plugin,'Version: 1.12.29')&&str_contains($plugin,"BCS_VERSION', '1.12.29'"),'Wersja 1.12.29 musi być spójna.');
+$check(str_contains($plugin,'Version: 1.12.30')&&str_contains($plugin,"BCS_VERSION', '1.12.30'"),'Wersja 1.12.30 musi być spójna.');
 $check(str_contains($release,"billing_source??'')!=='parent_after_payment'")&&str_contains($release,"billing_source??'')==='parent_after_payment'"),'Dane karty muszą być dostępne dopiero po świadomym potwierdzeniu danych faktury przez rodzica.');
 $check(str_contains($release,"'billing_source'=>'parent_invoice_failed'")&&str_contains($release,'invoice_error'),'Błąd KSeF ma wracać do formularza faktury, a nie przechodzić do karty.');
 $check(str_contains($workflow,"billing_source ?? '') === 'parent_after_payment'")&&str_contains($frontend,"billing_source??'')!=='parent_after_payment'"),'Status i generator faktury muszą używać znacznika potwierdzenia rodzica.');
