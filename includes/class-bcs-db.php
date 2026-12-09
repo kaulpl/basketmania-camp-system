@@ -2,7 +2,7 @@
 if (!defined('ABSPATH')) exit;
 
 class BCS_DB {
-    public const DB_VERSION = '1.12';
+    public const DB_VERSION = '1.12.35';
     public static function init(): void {}
 
     public static function maybe_upgrade(): void {
@@ -116,6 +116,19 @@ class BCS_DB {
             invoice_city VARCHAR(120) NULL,
             invoice_nip VARCHAR(20) NULL,
             invoice_notes TEXT NULL,
+            billing_type VARCHAR(20) NULL,
+            billing_name VARCHAR(190) NULL,
+            billing_street VARCHAR(190) NULL,
+            billing_postal_code VARCHAR(20) NULL,
+            billing_city VARCHAR(120) NULL,
+            billing_nip VARCHAR(20) NULL,
+            billing_notes TEXT NULL,
+            billing_source VARCHAR(30) NULL,
+            billing_initialized_at DATETIME NULL,
+            billing_updated_at DATETIME NULL,
+            billing_ksef_description TEXT NULL,
+            invoice_ksef_description TEXT NULL,
+            billing_parent_confirmed_at DATETIME NULL,
             total_amount DECIMAL(10,2) NOT NULL DEFAULT 0,
             paid_amount DECIMAL(10,2) NOT NULL DEFAULT 0,
             agreement_status VARCHAR(30) NOT NULL DEFAULT 'draft',

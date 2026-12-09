@@ -23,12 +23,23 @@ final class BCS_Release_11220 {
     }
 
     private static function upgrade(): void {
-        if (get_option('bcs_release_11220_db')) return;
+        if((string)get_option('bcs_release_11220_db','')==='1.12.35')return;
         global $wpdb;$table=BCS_DB::table('registrations');
-        if ($wpdb->get_var($wpdb->prepare("SHOW COLUMNS FROM {$table} LIKE %s",'billing_parent_confirmed_at'))===null) {
-            $wpdb->query("ALTER TABLE {$table} ADD COLUMN billing_parent_confirmed_at DATETIME NULL");
+        $columns=[
+            'special_educational_needs'=>'LONGTEXT NULL','medical_notes'=>'LONGTEXT NULL',
+            'dietary_notes'=>'LONGTEXT NULL','vaccination_tetanus'=>'VARCHAR(20) NULL',
+            'vaccination_diphtheria'=>'VARCHAR(20) NULL','vaccination_other'=>'TEXT NULL',
+            'child_address'=>'TEXT NULL','billing_parent_confirmed_at'=>'DATETIME NULL',
+        ];
+        $ok=true;
+        foreach($columns as $column=>$definition){
+            if($wpdb->get_var($wpdb->prepare("SHOW COLUMNS FROM {$table} LIKE %s",$column))!==null)continue;
+            if($wpdb->query("ALTER TABLE {$table} ADD COLUMN {$column} {$definition}")===false){
+                $ok=false;
+                BCS_Utils::log('qualification_schema_repair_failed_11235',['column'=>$column,'db_error'=>(string)$wpdb->last_error]);
+            }
         }
-        update_option('bcs_release_11220_db',1,false);
+        if($ok)update_option('bcs_release_11220_db','1.12.35',false);
     }
 
     public static function billing_ready(int $id): bool {
@@ -80,7 +91,10 @@ final class BCS_Release_11220 {
         foreach($fields as $value)if(trim($value)==='')wp_die('Uzupełnij wszystkie dane karty kwalifikacyjnej. Jeżeli dana informacja nie występuje, wpisz „brak”.',422);
         $fields['child_address']=BCS_Utils::registration_address($r);
         $fields['billing_parent_confirmed_at']=BCS_Utils::now();$fields['updated_at']=BCS_Utils::now();
-        if($wpdb->update(BCS_DB::table('registrations'),$fields,['id'=>$id])===false)wp_die('Nie udało się zapisać danych karty kwalifikacyjnej. Spróbuj ponownie.',500);
+        if($wpdb->update(BCS_DB::table('registrations'),$fields,['id'=>$id])===false){
+            BCS_Utils::log('parent_qualification_data_save_failed_11235',['db_error'=>(string)$wpdb->last_error,'fields'=>array_keys($fields)],$id,null);
+            wp_die('Nie udało się zapisać danych karty kwalifikacyjnej. Spróbuj ponownie. Jeżeli problem się powtórzy, skontaktuj się z organizatorem.',500);
+        }
         BCS_Utils::log('parent_qualification_data_confirmed_11221',[], $id,null);
         $signing_url=BCS_Qualification::payment_received($id);
         if(!$signing_url){$wpdb->update(BCS_DB::table('registrations'),['billing_parent_confirmed_at'=>null,'updated_at'=>BCS_Utils::now()],['id'=>$id]);wp_die('Nie udało się przygotować karty kwalifikacyjnej. Spróbuj ponownie lub skontaktuj się z organizatorem.',500);}
