@@ -2,7 +2,7 @@
 if (!defined('ABSPATH')) exit;
 
 class BCS_DB {
-    public const DB_VERSION = '1.12.35';
+    public const DB_VERSION = '1.12.36';
     public static function init(): void {}
 
     public static function maybe_upgrade(): void {
