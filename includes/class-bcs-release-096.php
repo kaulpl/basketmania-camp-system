@@ -261,6 +261,7 @@ final class BCS_Release_096 {
 
         BCS_Utils::log('registration_created', ['source'=>'website_form', 'marketing_email_consent'=>$consent ? 1 : 0], $id, null);
         if (class_exists('BCS_Communications')) BCS_Communication_Engine::send_to_registration($id, 'registration_received', 'email');
+        if (class_exists('BCS_Communications')) BCS_Communication_Engine::send_to_organizer($id, 'organizer_new_registration', 'both');
         wp_safe_redirect(add_query_arg('edit', 'camp', self::portal_url($token)));
         exit;
     }

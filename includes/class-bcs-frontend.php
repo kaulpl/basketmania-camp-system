@@ -65,6 +65,7 @@ class BCS_Frontend {
         if(!$ok)wp_die('Nie udało się zapisać zgłoszenia.');
         $id=(int)$wpdb->insert_id;BCS_Utils::log('registration_created',['source'=>'website_form'],$id,null);
         if(class_exists('BCS_Communications')) BCS_Communication_Engine::send_to_registration($id,'registration_received','email');
+        if(class_exists('BCS_Communications')) BCS_Communication_Engine::send_to_organizer($id,'organizer_new_registration','both');
         wp_safe_redirect(add_query_arg('edit','camp',self::portal_url($token)));exit;
     }
     public static function complete_registration(): void {

@@ -19,6 +19,12 @@ class BCS_Communications {
 
     public static function default_templates(): array {
         return [
+            'organizer_new_registration' => [
+                'name'=>'Organizator: nowy zapisany uczestnik',
+                'subject'=>'Nowy zapisany uczestnik – {{CHILD_NAME}}',
+                'body'=>'Dzień dobry,<br><br>w formularzu wstępnym został zapisany nowy uczestnik na turnus <strong>{{CAMP_NAME}}</strong>.<br><br><strong>Uczestnik:</strong> {{CHILD_NAME}}<br><strong>Rodzic/opiekun:</strong> {{PARENT_NAME}}<br><strong>E-mail:</strong> {{PARENT_EMAIL}}<br><strong>Telefon:</strong> {{PARENT_PHONE}}<br><strong>Termin:</strong> {{CAMP_DATES}}<br><br><a href="{{ADMIN_REGISTRATION_URL}}" style="display:inline-block;background:#f97316;color:#ffffff;padding:13px 20px;border-radius:8px;text-decoration:none;font-weight:700">Otwórz zgłoszenie</a><br><br>Basketmania Camp',
+                'sms'=>'Basketmania Camp: nowy zapisany uczestnik {{CHILD_NAME}} na {{CAMP_NAME}}. Rodzic: {{PARENT_NAME}}, tel. {{PARENT_PHONE}}.',
+            ],
             'registration_received' => [
                 'name'=>'Przyjęcie pierwszego zgłoszenia',
                 'subject'=>'Otrzymaliśmy zgłoszenie – {{CAMP_NAME}}',
@@ -154,7 +160,7 @@ class BCS_Communications {
     public static function registration_context(int $registration_id): ?array {
         global $wpdb;
         $r = $wpdb->get_row($wpdb->prepare(
-            "SELECT r.*, c.name camp_name, c.start_date, c.end_date, c.location, a.agreement_number, o.name organizer_name,o.address organizer_address,o.nip organizer_nip,o.bank_account,o.bank_name,o.transfer_title_template
+            "SELECT r.*, c.name camp_name, c.start_date, c.end_date, c.location, a.agreement_number, o.name organizer_name,o.address organizer_address,o.nip organizer_nip,o.email organizer_email,o.phone organizer_phone,o.bank_account,o.bank_name,o.transfer_title_template
              FROM ".BCS_DB::table('registrations')." r
              JOIN ".BCS_DB::table('camps')." c ON c.id=r.camp_id
              LEFT JOIN ".BCS_DB::table('agreements')." a ON a.id=r.agreement_id
@@ -166,6 +172,8 @@ class BCS_Communications {
             'row' => $r,
             'vars' => [
                 '{{PARENT_NAME}}' => trim($r->parent_first_name.' '.$r->parent_last_name),
+                '{{PARENT_EMAIL}}' => (string)$r->parent_email,
+                '{{PARENT_PHONE}}' => (string)$r->parent_phone,
                 '{{CHILD_NAME}}' => trim($r->child_first_name.' '.$r->child_last_name),
                 '{{CAMP_NAME}}' => $r->camp_name,
                 '{{CAMP_DATES}}' => trim($r->start_date.' – '.$r->end_date),
@@ -176,6 +184,7 @@ class BCS_Communications {
                 '{{LISTA_RZECZY}}' => 'strój sportowy, obuwie na halę, rzeczy osobiste i dokumenty wskazane przez Organizatora',
                 '{{KONTAKT}}' => trim((string)$r->organizer_name),
                 '{{PORTAL_URL}}' => $portal,
+                '{{ADMIN_REGISTRATION_URL}}' => admin_url('admin.php?page=bcs-registrations&view='.(int)$r->id),
                 '{{AMOUNT_DUE}}' => number_format(max(0, (float)$r->total_amount - (float)$r->paid_amount), 2, ',', ' '),
                 '{{TOTAL_AMOUNT}}' => number_format((float)$r->total_amount, 2, ',', ' '),
                 '{{AGREEMENT_NUMBER}}' => (string)$r->agreement_number,
@@ -255,6 +264,38 @@ class BCS_Communications {
         ];
         self::record($registration_id, $template_key, $channel, $subject, $body, $email_ok, $sms_ok, $ok ? 'sent' : 'failed');
         BCS_Utils::log('communication_sent', ['template'=>$template_key,'channel'=>$channel,'success'=>$ok,'email_success'=>$email_ok,'email_error'=>$email_ok===false?BCS_Mailer::last_error():'','sms_success'=>$sms_ok,'sms_provider'=>BCS_SMS::provider_label(),'sms_error'=>$sms_ok===false?(string)(get_option('bcs_last_sms_result',[])['error']??''):'' ], $registration_id, (int)$r->agreement_id);
+        return $ok;
+    }
+
+    /** Wysyła komunikat na dane Organizatora przypisanego do turnusu. */
+    public static function send_to_organizer(int $registration_id, string $template_key, string $channel='both'): bool {
+        $context = self::registration_context($registration_id);
+        $templates = self::templates();
+        if (!$context || empty($templates[$template_key])) return false;
+        $r = $context['row']; $tpl = $templates[$template_key]; $vars = $context['vars'];
+        $subject = self::render((string)$tpl['subject'], $vars);
+        $body = self::render((string)$tpl['body'], $vars);
+        $sms = BCS_SMS::strip_links(BCS_SMS::to_ascii(self::render((string)$tpl['sms'], $vars)));
+        $email = sanitize_email((string)$r->organizer_email);
+        $phone = BCS_Utils::normalize_phone((string)$r->organizer_phone);
+        $email_ok = null; $sms_ok = null; $ok = true;
+        if (in_array($channel, ['email','both'], true)) {
+            $email_ok = $email !== '' && BCS_Mailer::send($email, $subject, $body, [], [], $registration_id);
+            $ok = $ok && $email_ok;
+        }
+        if (in_array($channel, ['sms','both'], true)) {
+            $result = $phone !== '' ? BCS_SMS::send($phone, $sms) : ['success'=>false];
+            $sms_ok = !empty($result['success']); $ok = $ok && $sms_ok;
+        }
+        self::$last_send_result = [
+            'registration_id'=>$registration_id, 'template'=>$template_key, 'recipient'=>'organizer',
+            'channel'=>$channel, 'success'=>$ok, 'email'=>$email_ok, 'sms'=>$sms_ok,
+        ];
+        self::record($registration_id, $template_key, $channel, $subject, $body, $email_ok, $sms_ok, $ok ? 'sent' : 'failed');
+        BCS_Utils::log('organizer_communication_sent', [
+            'template'=>$template_key, 'channel'=>$channel, 'success'=>$ok,
+            'email_success'=>$email_ok, 'sms_success'=>$sms_ok,
+        ], $registration_id, (int)$r->agreement_id);
         return $ok;
     }
 
