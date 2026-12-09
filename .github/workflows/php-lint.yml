@@ -56,6 +56,8 @@ jobs:
         run: php tests/release-11224-parent-mobile-completion-test.php
       - name: Release 1.12.25 organizer name and invoice description test
         run: php tests/release-11225-organizer-invoice-data-test.php
+      - name: Release 1.12.26 parent current step and OTP test
+        run: php tests/release-11226-parent-current-step-otp-test.php
       - name: Deposit and final payment regression tests
         run: php tests/deposit-payments-test.php
       - name: Deposit JavaScript syntax
