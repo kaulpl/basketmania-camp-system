@@ -27,8 +27,8 @@ $check(str_contains($r083, "BCS_Release_082::generate_guarded(\$registrationId)"
 
 // Generator FA(3) ma istniejącą warstwę anonimizacji TEST.
 foreach ([
-    "\$buyer['nip'] = '';",
-    "\$buyer['name'] = 'Nabywca Testowy';",
+    "\$buyer['nip'] = \$buyerHadNip ? '1111111111' : '';",
+    "\$buyer['name'] = \$buyerHadNip ? 'Nabywca Testowy – podano NIP' : 'Nabywca Testowy – osoba fizyczna';",
     "\$buyer['address_l1'] = 'ul. Przykładowa 2';",
     "\$buyer['address_l2'] = '00-002 Miasto Testowe';",
     "\$buyer['anonymized'] = true;",

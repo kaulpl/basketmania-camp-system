@@ -42,7 +42,9 @@ final class BCS_KSeF_FA3 {
     /** @return array{seller:array,buyer:array,item:array} */
     private static function snapshots(object $row): array {
         $test = BCS_KSeF_Config::allowed_environment((string)($row->ksef_environment ?? 'test')) === 'test';
-        $anonymize = $test && (int)($row->ksef_anonymize_test ?? 1) === 1;
+        // TEST zawsze anonimizuje dane opisowe. NIP sprzedawcy pozostaje NIP-em
+        // kontekstu z ustawień Organizatora, bo musi odpowiadać tokenowi KSeF.
+        $anonymize = $test;
         $sellerNip = self::clean_nip((string)($row->ksef_context_nip ?: $row->organizer_nip));
         $seller = [
             'nip' => $sellerNip,
@@ -56,19 +58,21 @@ final class BCS_KSeF_FA3 {
         $storedCanonical = is_array($storedBuyer)
             && (string)($storedBuyer['source_version'] ?? '') === '0.80'
             && empty($storedBuyer['anonymized'])
-            && in_array((string)($storedBuyer['source'] ?? ''), ['invoice_form','parent'], true);
+            && in_array((string)($storedBuyer['source'] ?? ''), ['billing_form','invoice_form','parent'], true);
         $buyer = $storedCanonical
             ? $storedBuyer
             : BCS_Invoices::buyer_snapshot_from_registration($row);
         unset($buyer['errors']);
 
         if ($anonymize) {
-            $buyer['nip'] = '';
-            $buyer['name'] = 'Nabywca Testowy';
+            $buyerHadNip = self::clean_nip((string)($buyer['nip'] ?? '')) !== '';
+            $buyer['nip'] = $buyerHadNip ? '1111111111' : '';
+            $buyer['name'] = $buyerHadNip ? 'Nabywca Testowy – podano NIP' : 'Nabywca Testowy – osoba fizyczna';
             $buyer['country_code'] = 'PL';
             $buyer['address_l1'] = 'ul. Przykładowa 2';
             $buyer['address_l2'] = '00-002 Miasto Testowe';
             $buyer['anonymized'] = true;
+            $buyer['original_nip_provided'] = $buyerHadNip;
         } else {
             $buyer['nip'] = self::clean_nip((string)($buyer['nip'] ?? ''));
             $buyer['anonymized'] = false;
@@ -148,7 +152,7 @@ final class BCS_KSeF_FA3 {
         $fa = $dom->createElementNS(self::NS, 'Fa'); $root->appendChild($fa);
         self::add($dom, $fa, 'KodWaluty', 'PLN');
         self::add($dom, $fa, 'P_1', (string)$row->issue_date);
-        self::add($dom, $fa, 'P_2', (string)$row->invoice_number);
+        self::add($dom, $fa, 'P_2', !empty($snapshot['buyer']['anonymized']) ? 'TEST' : (string)$row->invoice_number);
         self::add($dom, $fa, 'P_6', (string)$row->issue_date);
         if ((float)$row->vat_rate > 0) {
             self::add($dom, $fa, 'P_13_1', self::amount((float)$row->net_amount));
@@ -173,6 +177,9 @@ final class BCS_KSeF_FA3 {
         self::add($dom, $fa, 'RodzajFaktury', 'VAT');
 
         $description=BCS_Invoices::additional_description_from_registration($row);
+        if(!empty($snapshot['buyer']['anonymized'])&&$description!==''){
+            $description='Dodatkowe informacje podane przez nabywcę – DANE TESTOWE';
+        }
         if($description!==''){
             $extra=$dom->createElementNS(self::NS,'DodatkowyOpis');$fa->appendChild($extra);
             self::add($dom,$extra,'Klucz','Dodatkowy opis');
